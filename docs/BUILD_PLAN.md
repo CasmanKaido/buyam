@@ -6,8 +6,8 @@ Use alongside [PRD](PRD.md). Checked items are completed evidence, not planned w
 - [x] Create initial Next.js/TypeScript source and environment example.
 - [x] Write PRD and phase acceptance gates.
 - [x] Run five domain tests successfully.
-- [ ] Authenticate GitHub and create private remote.
-- [ ] Push initial commit and verify remote SHA.
+- [x] Authenticate GitHub and create private remote: CasmanKaido/buyam.
+- [x] Push initial commit and verify remote SHA (874d075).
 - [ ] Install dependencies and commit lockfile.
 - [ ] Run typecheck and production build; fix all errors.
 - [ ] Establish CI for tests, typecheck and build.
