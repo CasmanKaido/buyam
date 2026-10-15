@@ -17,7 +17,7 @@ A Next.js/TypeScript foundation for assisted US shopping and delivery to Nigeria
 
 ## Local setup
 
-1. Install Node.js 22+ and run `npm install` (a lockfile must be generated and committed once registry access is available).
+1. Install Node.js 24 and run `npm ci` using the committed lockfile.
 2. Create a Supabase project and apply `supabase/migrations/001_quotes.sql` in its SQL editor.
 3. Copy `.env.example` to `.env.local`. Set Supabase URL and the **server-only** service-role key. Generate a random staff key of at least 32 characters. Do not put any of these secrets in NEXT_PUBLIC variables.
 4. Set APP_ORIGIN to your web origin. For email, configure Resend, verify a sending domain, and set EMAIL_FROM and RESEND_API_KEY.
@@ -50,4 +50,6 @@ Capability links use a URL fragment so their secret is not sent in the initial p
 
 The earlier browser-only prototype remains in `dist/index.html` with its existing Sites identity in `.openai/hosting.json`. It is not this server application. The Next.js application needs server hosting (e.g. Vercel); do not deploy only `dist/` expecting the API to work. If using Sites hosting, migrate through its supported Vinext server starter and revalidate the API first. No production backend is live yet.
 
-Registry downloads and the Sites Git host were unreachable in the development session. Unit tests can run without downloaded packages using Node's TypeScript stripping, but a full build and browser verification have not been completed.
+Dependencies are installed and locked. Five unit tests, TypeScript checks and the Next.js production build pass. HTTP smoke checks verify customer/admin pages return 200, unauthenticated staff access returns 401, unsupported store links return 400 and an unconfigured database returns 503. Browser visual verification and live database/email integration remain pending.
+
+CI runs tests, type checking and the production build on pushes and pull requests. Use `npm run typecheck` locally.

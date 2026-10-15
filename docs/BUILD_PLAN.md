@@ -8,9 +8,9 @@ Use alongside [PRD](PRD.md). Checked items are completed evidence, not planned w
 - [x] Run five domain tests successfully.
 - [x] Authenticate GitHub and create private remote: CasmanKaido/buyam.
 - [x] Push initial commit and verify remote SHA (874d075).
-- [ ] Install dependencies and commit lockfile.
-- [ ] Run typecheck and production build; fix all errors.
-- [ ] Establish CI for tests, typecheck and build.
+- [x] Install dependencies and commit lockfile.
+- [x] Run typecheck and production build; fix all errors.
+- [x] Add CI for tests, typecheck and build (remote run pending).
 
 ## 1. Persistent requests and access
 - [ ] Create Supabase project and apply/review migrations.
