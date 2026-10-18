@@ -15,6 +15,7 @@ A Next.js/TypeScript foundation for assisted US shopping and delivery to Nigeria
 - Supabase-backed requests with hashed 256-bit capability tokens; no customer secrets stored as plaintext in the quote table.
 - Waiting page with elapsed time and polling every 10 seconds.
 - Authenticated staff queue; six-part USD breakdown, recorded exchange rate, integer NGN kobo total, 24-hour quote expiry.
+- Staff can explicitly apply current owner fees and FX to a verified product total, then confirm package measurements and charges before approval. [Staff pricing preparation](docs/STAFF_QUOTE_PRICING.md).
 - Approval updates visible to the customer; optional Resend email containing a separate secure continuation token.
 - Persistent email outbox; unsuccessful sends remain pending for operational recovery. No scheduled retry worker yet.
 - Server-validated acceptance; payment is deliberately unavailable.

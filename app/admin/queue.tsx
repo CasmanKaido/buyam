@@ -13,7 +13,7 @@ import { CartItems } from '../components/cart-items';
 import type { CartItem } from '../../lib/shopping-cart';
 import { useState } from 'react';
 import type { Breakdown } from '../../lib/domain';
-import {initialQuoteCharges} from '../../lib/quote-pricing';
+import {initialQuoteCharges,type QuotePricingSuggestion} from '../../lib/quote-pricing';
 import type { QuoteMessage, QuoteRevision, QuoteRejection } from '../../lib/quote-workflow';
 import { RejectionNotice } from '../components/quote-rejection';
 import { nextQuoteAction } from '../../lib/staff-queues';
@@ -23,16 +23,50 @@ type Q={delivery?:Delivery;shipping?:ShippingSnapshot;items?:CartItem[];id:strin
 const charges=[['product','Product total'],['usDelivery','US delivery'],['international','International shipping'],['customs','Customs'],['localDelivery','Nigerian delivery'],['service','Service fee']] as const;
 function PriceEditor({quote,demo,revising,busy,submit,settings}:{settings:ShippingSettings|null;quote:Q;demo:boolean;revising:boolean;busy:boolean;submit:(e:React.FormEvent<HTMLFormElement>,q:Q,revising:boolean)=>void}) {
   const initial=initialQuoteCharges(quote);
-  return <form key={quote.state_version??quote.status} onSubmit={e=>submit(e,quote,revising)}>
-    {!quote.breakdown&&<p className="field-help">{initial.product!==undefined?'Product total starts from the listing subtotal. Verify it against the store. ':'Enter the verified product total. '}Enter every other charge in USD; use 0 when no charge applies.</p>}
-    <div className="two">{charges.filter(([key])=>!(quote.items?.length&&key==='international')).map(([key,label])=><div key={key}><label htmlFor={`${quote.id}-${key}`}>{label} (USD)</label><input id={`${quote.id}-${key}`} name={key} type="number" min="0" step="0.01" required defaultValue={initial[key]}/></div>)}</div>
+  const [values,setValues]=useState<Record<string,string>>(()=>Object.fromEntries(charges.map(([key])=>[key,initial[key]===undefined?'':String(initial[key])])));
+  const [fx,setFx]=useState(quote.fx===undefined?'':String(quote.fx));
+  const [applying,setApplying]=useState(false),[verified,setVerified]=useState(false);
+  const [suggestion,setSuggestion]=useState<QuotePricingSuggestion|null>(null);
+  const [percentageBasis,setPercentageBasis]=useState<number|null>(null);
+  const [feedback,setFeedback]=useState(''),[failed,setFailed]=useState(false);
+  function edit(key:string,value:string){
+    setValues(previous=>({...previous,[key]:value,...(key==='product'&&percentageBasis!==null?{service:''}:{})}));
+    if(key==='product'&&percentageBasis!==null){setPercentageBasis(null);setFeedback('Product total changed. Reapply pricing rules or enter the service fee again.');setFailed(false);}
+    if(key==='service')setPercentageBasis(null);
+  }
+  async function applyRules(){
+    setApplying(true);setFailed(false);setFeedback('');setVerified(false);
+    try{
+      const response=await fetch('/api/v1/admin/quote-pricing',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:quote.id,expectedVersion:quote.state_version??0,product:values.product===''?null:Number(values.product)})});
+      const data=await response.json();if(!response.ok)throw new Error(data.error||'Unable to load pricing rules. Try again or enter verified charges manually.');
+      const result=data as QuotePricingSuggestion;
+      setValues(previous=>({...previous,...Object.fromEntries(Object.entries(result.charges).map(([key,value])=>[key,String(value)]))}));
+      setFx(String(result.fx));setSuggestion(result);setPercentageBasis(result.service_mode==='percentage'?result.product:null);
+      setFeedback('Current fees and exchange rate applied. Review every amount before approving.');
+    }catch(error){setFailed(true);setFeedback(error instanceof Error?error.message:'Unable to load pricing rules. Try again or enter verified charges manually.');}
+    finally{setApplying(false)}
+  }
+  return <form onChange={e=>{if(!(e.target instanceof HTMLInputElement)||e.target.name!=='pricing-confirmed')setVerified(false)}} onSubmit={e=>{
+    if(applying){e.preventDefault();return;}
+    if(suggestion&&Date.parse(suggestion.expires_at)<=Date.now()){e.preventDefault();setVerified(false);setFailed(true);setFeedback('The applied exchange rate has expired. Reapply pricing rules or enter a verified rate manually.');return;}
+    submit(e,quote,revising);
+  }}>
+    {!quote.breakdown&&<p className="field-help">{initial.product!==undefined?'Product total starts from the listing subtotal. Verify it against the store. ':'Enter the verified product total. '}All USD amounts cover the entire quantity.</p>}
+    <label htmlFor={`${quote.id}-product`}>Product total (USD)</label><input id={`${quote.id}-product`} name="product" type="number" min="0" step="0.01" required value={values.product} disabled={applying||busy} onChange={e=>edit('product',e.target.value)}/>
+    <button type="button" className="text-button" disabled={applying||busy||!values.product} onClick={()=>void applyRules()}>{applying?'Loading pricing rules…':'Use current pricing rules'}</button>
+    <p className="field-help">Replaces delivery allowances, customs, service fee and exchange rate. Product total and package measurements stay as entered. You can edit all charges.</p>
+    {feedback&&<p role={failed?'alert':'status'} className={failed?'error':'field-help'}>{feedback}</p>}
+    {suggestion&&<p className="field-help">Pricing rules v{suggestion.version} · Rate valid until {new Date(suggestion.expires_at).toLocaleString('en-NG')}. {suggestion.service_mode==='percentage'?`Service fee: ${suggestion.service_value}% of USD ${suggestion.product.toFixed(2)} when applied.`:'Fixed service fee when applied.'}{suggestion.reference&&<> Reference: {suggestion.reference.rate.toFixed(2)} NGN/USD + {suggestion.markup?.toFixed(2)} extra, published {new Date(suggestion.reference.updated_at).toLocaleString('en-NG')}. <a href="https://www.exchangerate-api.com" target="_blank" rel="noreferrer">ExchangeRate-API</a>.</>}</p>}
+    <div className="two">{charges.filter(([key])=>key!=='product'&&!(quote.items?.length&&key==='international')).map(([key,label])=><div key={key}><label htmlFor={`${quote.id}-${key}`}>{label} (USD)</label><input id={`${quote.id}-${key}`} name={key} type="number" min="0" step="0.01" required value={values[key]} disabled={applying||busy} onChange={e=>edit(key,e.target.value)}/></div>)}</div>
     {quote.items?.length&&<PackageEditor key={`${quote.state_version}-${settings?.version}`} quoteId={quote.id} version={quote.state_version??0} items={quote.items} settings={settings} previous={quote.shipping} prefix={quote.id}/>}
-    <label htmlFor={`${quote.id}-fx`}>Exchange rate (NGN per USD)</label><input id={`${quote.id}-fx`} name="fx" type="number" min="0.01" step="0.01" required defaultValue={quote.fx}/>
+    <label htmlFor={`${quote.id}-fx`}>Exchange rate (NGN per USD)</label><input id={`${quote.id}-fx`} name="fx" type="number" min="0.01" step="0.01" required value={fx} disabled={applying||busy} onChange={e=>{setFx(e.target.value);setSuggestion(null)}}/>
     {revising&&<><label htmlFor={`${quote.id}-reason`}>What changed and why?</label><textarea id={`${quote.id}-reason`} name="reason" required minLength={5} maxLength={2000} placeholder="For example: the seller’s price changed."/><p className="notice">The customer will see this reason and the previous price. Any earlier acceptance will be cleared.</p></>}
     <p>Amounts cover the entire quantity. {revising?'The new version':'Approval'} is valid for 24 hours.</p>
-    <button disabled={busy||Boolean(quote.items?.length&&!settings)}>{busy?'Saving…':revising?'Issue revised quotation':demo?'Approve demo quotation':'Approve quotation & notify customer'}</button>
+    <label className="package-confirm"><input name="pricing-confirmed" type="checkbox" required checked={verified} onChange={e=>setVerified(e.target.checked)} disabled={applying||busy}/>I checked the product price, all charges and exchange rate.</label>
+    <button disabled={applying||busy||Boolean(quote.items?.length&&!settings)}>{busy?'Saving…':revising?'Issue revised quotation':demo?'Approve demo quotation':'Approve quotation & notify customer'}</button>
   </form>;
 }
+
 export default function StaffQueue({demo=false,canManageRates=true,initialWorkspace='requests'}:{demo?:boolean;canManageRates?:boolean;initialWorkspace?:'requests'|'rates'}) {
   const workspace=initialWorkspace;
   const [settings,setSettings]=useState<ShippingSettings|null>(null);
@@ -77,8 +111,8 @@ export default function StaffQueue({demo=false,canManageRates=true,initialWorksp
       {q.status==='rejected'&&q.rejection&&<RejectionNotice decision={q.rejection}/>}
       <CartItems items={q.items}/>{<Conversation messages={q.conversation??[]}/>}
       {q.status==='needs_information'&&<p className="notice">Waiting for the customer’s reply. Refresh requests to check for their response.</p>}
-      {q.status==='requested'&&<><details className="queue-editor"><summary>Prepare quotation</summary><PriceEditor quote={q} demo={demo} revising={false} busy={busy} submit={approve} settings={settings}/></details>{<details className="clarification-editor"><summary>Ask the customer for missing details</summary><form onSubmit={e=>void ask(e,q)}><label htmlFor={`${q.id}-question`}>What do you need to know?</label><textarea id={`${q.id}-question`} name="text" minLength={5} maxLength={2000} required placeholder="Please confirm the exact size and colour."/><button disabled={busy}>Request clarification</button></form></details>}</>}
-      {['approved','accepted'].includes(q.status)&&<details className="revision-editor"><summary>Revise this quotation</summary><PriceEditor quote={q} demo={demo} revising busy={busy} submit={approve} settings={settings}/></details>}
+      {q.status==='requested'&&<><details className="queue-editor"><summary>Prepare quotation</summary><PriceEditor key={`${q.id}-${q.state_version}`} quote={q} demo={demo} revising={false} busy={busy} submit={approve} settings={settings}/></details>{<details className="clarification-editor"><summary>Ask the customer for missing details</summary><form onSubmit={e=>void ask(e,q)}><label htmlFor={`${q.id}-question`}>What do you need to know?</label><textarea id={`${q.id}-question`} name="text" minLength={5} maxLength={2000} required placeholder="Please confirm the exact size and colour."/><button disabled={busy}>Request clarification</button></form></details>}</>}
+      {['approved','accepted'].includes(q.status)&&<details className="revision-editor"><summary>Revise this quotation</summary><PriceEditor key={`${q.id}-${q.state_version}`} quote={q} demo={demo} revising busy={busy} submit={approve} settings={settings}/></details>}
       {['requested','needs_information'].includes(q.status)&&<details className="rejection-editor"><summary>Decline this request</summary><form onSubmit={e=>void decline(e,q)}><p>Close this request if the item is unavailable or cannot be supported. The customer will see your explanation. To proceed later, they must submit a new request.</p><label htmlFor={`${q.id}-decline`}>Reason shown to the customer</label><textarea id={`${q.id}-decline`} name="reason" minLength={5} maxLength={2000} required placeholder="Explain why the item cannot be fulfilled and suggest a practical next step."/><button disabled={busy}>{busy?'Saving…':'Decline request'}</button></form></details>}
       {<PriceHistory revisions={q.revisions??[]} current={q.revision??0}/>}
       {['approved','accepted'].includes(q.status)&&q.shipping&&q.items?.length&&<PackageLibrary quoteId={q.id} version={q.state_version??0} items={q.items}/>}

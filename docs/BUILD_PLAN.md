@@ -408,3 +408,13 @@ Finish BuyAm's existing product first. The potential standalone delivered-price 
 ## Recoverable product lookups — 18 October 2026
 
 Optional private product jobs now support idempotent submission, customer-scoped reads, bounded leased worker recovery and refresh-safe website confirmation. Reopening results preserves the original listing-price lifetime; blocked pages retain manual fallback. Both migrations are applied. 129 unit tests, build/typecheck, API regression, full demo, scoped rollback SQL and live multi-account checks passed. Desktop/mobile review: ship. No worker/scheduler is installed or background flag enabled; current synchronous reads continue until supervised deployment. See [operation and evidence](PRODUCT_LOOKUP_JOBS.md).
+
+
+## Staff quote pricing preparation — 18 October 2026
+
+The quotation editor can explicitly apply enabled owner allowances, exact service fees and a fresh manual/automatic FX snapshot to a staff-verified product total. Existing quotes retain their amounts until staff opt in; shipping remains separately verified. Missing/paused/expired pricing retains manual preparation, product changes invalidate percentage fees, and the form requires final confirmation. No automatic approvals or payments. Actual business rates remain unset. See [workflow and limits](STAFF_QUOTE_PRICING.md).
+
+- [x] 132 unit tests, production build/typecheck, protected API and full isolated demo regression passed. The API check was rerun after the overlapping build completed.
+- [x] Live Supabase preview permissions, stale-version rejection, pause, exact fees and unchanged issued quotes passed alongside the full shopping/test-fulfilment journey. Disposable records were removed; independent counts confirmed zero import jobs, packages, package events and pricing rules.
+- [x] Browser desktop/mobile preparation, changed-product fee recovery, paused-rule entry preservation, confirmation reset and successful approval to the customer’s saved NGN total passed in a disposable fixture.
+- [x] Scoped Impeccable review: ship, no required fixes. Documenter recorded surface evidence and preserved incumbent system files; pre-existing design-token metadata drift was left outside this milestone.

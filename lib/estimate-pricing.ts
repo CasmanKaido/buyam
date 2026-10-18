@@ -2,6 +2,9 @@ import {quoteMoney,type Breakdown} from './domain.ts';
 import {calculateShipping,type ShippingSettings,type ShippingInput} from './shipping.ts';
 import {markedUpRate,type ExchangeRate} from './exchange-rate.ts';
 export type PricingRules={fx_mode?:'manual'|'automatic';fx_markup?:number;fx_reference?:ExchangeRate;version:number;enabled:boolean;fx:number;fx_valid_until:string;us_delivery_usd:number;customs_usd:number;local_delivery_usd:number;service_mode:'fixed'|'percentage';service_value:number;estimate_minutes:number;updated_at:string};
+export function serviceFee(productMinor:number,rules:Pick<PricingRules,'service_mode'|'service_value'>){
+ return rules.service_mode==='fixed'?rules.service_value:Number((BigInt(productMinor)*BigInt(Math.round(rules.service_value*100))+5000n)/10000n)/100;
+}
 function decimal(value:unknown,label:string,max:number,positive=false){if(typeof value!=='number'||!Number.isFinite(value)||value<(positive?0.01:0)||value>max||Math.abs(value*100-Math.round(value*100))>0.00001)throw new Error(`Enter ${label} with up to two decimal places.`);return value;}
 export function validatePricingRules(input:any,version:number,at:string):PricingRules{
  if(input.fx_mode!==undefined&&!['manual','automatic'].includes(input.fx_mode))throw new Error('Choose a valid exchange-rate method.');
@@ -20,7 +23,7 @@ export function calculateEstimate(items:{product:string;quantity:number;unit_pri
  const productMinor=items.reduce((n,item)=>n+item.unit_price_minor!*item.quantity,0);
  if(!Number.isSafeInteger(productMinor))throw new Error('Price review required');
  const packageCost=calculateShipping(shipping,items,packages,at);
- const service=rules.service_mode==='fixed'?rules.service_value:Number((BigInt(productMinor)*BigInt(Math.round(rules.service_value*100))+5000n)/10000n)/100;
+ const service=serviceFee(productMinor,rules);
  const breakdown:Breakdown={product:productMinor/100,usDelivery:rules.us_delivery_usd,international:packageCost.cost_usd,customs:rules.customs_usd,localDelivery:rules.local_delivery_usd,service};
  const expires_at=new Date(Math.min(Date.parse(at)+rules.estimate_minutes*60000,Date.parse(priceExpiresAt),Date.parse(packageExpiresAt),Date.parse(rules.fx_valid_until))).toISOString();
  if(Date.parse(expires_at)<=Date.parse(at))throw new Error('Estimate inputs expired');

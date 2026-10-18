@@ -5,7 +5,8 @@ import {tmpdir} from 'node:os';import {join} from 'node:path';import {once} from
 // Local-only browser fixture. The isolated route delays the first creation response after
 // the actual app commits it. Reloading then exercises the real recovery hook.
 if(!process.stdin.isTTY)throw new Error('Run this preview in an interactive terminal.');
-const lookupReview=process.argv.includes('--lookups'),estimateReview=process.argv.includes('--estimates'),packageReview=process.argv.includes('--packages')||estimateReview,pageReview=process.argv.includes('--pages'),linkReview=process.argv.includes('--links')||pageReview||packageReview||lookupReview;
+const quotePricingReview=process.argv.includes('--quote-pricing');
+const lookupReview=process.argv.includes('--lookups'),estimateReview=process.argv.includes('--estimates'),packageReview=process.argv.includes('--packages')||estimateReview||quotePricingReview,pageReview=process.argv.includes('--pages'),linkReview=process.argv.includes('--links')||pageReview||packageReview||lookupReview;
 const directory=await mkdtemp(join(tmpdir(),'buyam-submission-preview-')),fixture=join(directory,'app'),file=join(directory,'demo.json');await mkdir(fixture);
 let app:ReturnType<typeof spawn>|undefined;
 const portProbe=createServer();portProbe.listen(0,'127.0.0.1');await once(portProbe,'listening');const backendPort=(portProbe.address() as {port:number}).port;await new Promise<void>(resolve=>portProbe.close(()=>resolve()));
@@ -13,8 +14,8 @@ const portProbe=createServer();portProbe.listen(0,'127.0.0.1');await once(portPr
 try{
  for(const path of ['app','lib','public','proxy.ts','package.json','tsconfig.json','next-env.d.ts'])await cp(path,join(fixture,path),{recursive:true});
  await symlink(join(process.cwd(),'node_modules'),join(fixture,'node_modules'),'dir');
+ await writeFile(join(fixture,'next.config.mjs'),'export default {devIndicators:false};\n');
  if(lookupReview){
-  await writeFile(join(fixture,'next.config.mjs'),'export default {devIndicators:false};\n');
   const jobsFile=join(directory,'lookup-jobs.json');await writeFile(jobsFile,'[]');
   await writeFile(join(fixture,'app/api/v1/products/import-jobs/route.ts'),`
 import {randomUUID} from 'node:crypto';import {readFileSync,writeFileSync} from 'node:fs';
@@ -41,7 +42,8 @@ export async function GET(req:Request){const rows=read(),job=rows.find((row:any)
   const request={items:[item],delivery:{recipient_name:'Test Recipient',phone:'08012345678',state:'Lagos',city:'Ikeja',address_line:'14 Synthetic Example Street',country:'NG'}};
   const source=await api('/api/v1/quotes',request);
   await api('/api/v1/admin/quotes',{id:source.id,expectedVersion:0,fx:1600,breakdown:{product:10,usDelivery:0,international:0,customs:0,localDelivery:0,service:1},shipping:{confirmed:true,settings_version:rate.version,lines:[{weight_kg:1.2,length_cm:30,width_cm:20,height_cm:10}]}});
-  await api('/api/v1/quotes',{...request,items:[{...item,quantity:2}]});
+  const pending=await api('/api/v1/quotes',{...request,items:[{...item,quantity:2}]});
+  if(quotePricingReview){await api('/api/v1/admin/pricing',{expectedVersion:0,enabled:true,fx:1385,fx_valid_until:new Date(Date.now()+3600000).toISOString(),us_delivery_usd:2,customs_usd:3,local_delivery_usd:4,service_mode:'percentage',service_value:5,estimate_minutes:10});console.log(`Staff pricing fixture: ${origin}/admin. Pending quote ${pending.id}. Synthetic rules only; press Enter to remove.`);}
   if(estimateReview)await api('/api/v1/admin/packages',{quoteId:source.id,quoteVersion:1,line:0,action:'save',expectedVersion:null,confirmed:true,note:'Synthetic QA measurement of a standard single-unit package.'});
   if(estimateReview)console.log(`Estimate fixture: ${origin}/admin?view=rates and ${origin}/. Pricing unset; fake importer returns a signed synthetic item for B0BUYAM001. All contacts/rates in this fixture are synthetic. Press Enter to clean up.`);
   else console.log(`Package fixture: ${origin}/admin. Source ${source.id}. Save its standard package under Awaiting acceptance, then open the requested matching item to check prefill. Press Enter to clean up.`);

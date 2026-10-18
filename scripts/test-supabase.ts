@@ -197,6 +197,15 @@ try {
   assert.equal((await post('/api/v1/admin/pricing',staff.token,estimateRules)).status,403);
   assert.equal((await api('/api/v1/admin/pricing',b.token)).status,403);
   let pricing=await json(await post('/api/v1/admin/pricing',owner.token,estimateRules));pricingChangedVersion=pricing.version;
+  const pricingInput={id:cart.id,expectedVersion:cartQuote.state_version,product:10.1};
+  assert.equal((await post('/api/v1/admin/quote-pricing',undefined as any,pricingInput)).status,401);
+  assert.equal((await post('/api/v1/admin/quote-pricing',b.token,pricingInput)).status,403);
+  assert.equal((await post('/api/v1/admin/quote-pricing',staff.token,{...pricingInput,expectedVersion:999})).status,409);
+  assert.equal((await post('/api/v1/admin/quote-pricing',staff.token,{...pricingInput,product:1.001})).status,400);
+  const suggested=await json(await post('/api/v1/admin/quote-pricing',staff.token,pricingInput));
+  assert.deepEqual(suggested.charges,{usDelivery:2,customs:3,localDelivery:4,service:0.51});assert.equal(suggested.fx,1600);assert.equal(suggested.version,pricing.version);
+  assert.deepEqual(await readQuote(),cartQuote,'Pricing preview must not change an issued quote');
+  console.log('PASS Staff pricing preview uses verified subtotal and owner fees without mutating issued quotes; anonymous, customer and stale-version calls rejected.');
   const receipt=createPriceReceipt({...items[0],source:'page'},b.id,secret!)!;
   const estimateItem={...items[0],price_receipt:receipt};
   const estimate=await json(await post('/api/v1/products/estimate',b.token,{items:[estimateItem]}));assert.equal(estimate.status,'estimated');assert.equal(estimate.total_minor,9600000);assert.equal(estimate.currency,'NGN');
@@ -210,6 +219,7 @@ try {
   assert.equal((await json(await post('/api/v1/products/estimate',b.token,{items:[{...unknown,price_receipt:createPriceReceipt({...unknown,source:'page'},b.id,secret!)}]}))).status,'review_required');
   pricing=await json(await post('/api/v1/admin/pricing',owner.token,{...estimateRules,enabled:false,expectedVersion:pricing.version}));pricingChangedVersion=pricing.version;
   assert.equal((await json(await post('/api/v1/products/estimate',b.token,{items:[estimateItem]}))).status,'review_required');
+  assert.equal((await post('/api/v1/admin/quote-pricing',staff.token,pricingInput)).status,400,'Paused pricing is not applied');
   assert.equal((await post('/api/v1/admin/pricing',owner.token,estimateRules)).status,409);
   assert.equal((await post('/api/v1/admin/pricing',owner.token,{...estimateRules,expectedVersion:pricing.version,fx_valid_until:new Date(Date.now()-1000).toISOString()})).status,400);
   assert.ok((await b.client.from('estimate_pricing').select('*')).error);assert.ok((await b.client.from('estimate_pricing_history').select('*')).error);
