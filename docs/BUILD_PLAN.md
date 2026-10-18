@@ -10,7 +10,7 @@ Use alongside [PRD](PRD.md). Checked items are completed evidence, not planned w
 - [x] Push initial commit and verify remote SHA (874d075).
 - [x] Install dependencies and commit lockfile.
 - [x] Run typecheck and production build; fix all errors.
-- [x] Add CI for tests, typecheck and build (remote run pending).
+- [x] Add CI for tests, typecheck and build (remote startup currently blocked; see [CI status](CI_STATUS.md)).
 
 ## 1. Persistent requests and access
 - [x] Connect existing BuyAm Supabase project and apply/review both migrations.
