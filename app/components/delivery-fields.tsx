@@ -1,0 +1,10 @@
+'use client';
+import {nigeriaStates,type DeliveryDraft} from '../../lib/delivery';
+export function DeliveryFields({value,onChange,disabled=false}:{value:DeliveryDraft;onChange:(value:DeliveryDraft)=>void;disabled?:boolean}){
+ function update(key:keyof DeliveryDraft,valueForField:string){onChange({...value,[key]:valueForField});}
+ return <fieldset className="delivery-fields" disabled={disabled}><legend>Recipient and delivery address</legend>
+ <div className="two"><div><label htmlFor="delivery-recipient">Recipient name</label><input id="delivery-recipient" autoComplete="shipping name" required minLength={2} maxLength={100} value={value.recipient_name} onChange={e=>update('recipient_name',e.target.value)}/></div><div><label htmlFor="delivery-phone">Nigerian mobile number</label><input id="delivery-phone" type="tel" inputMode="tel" autoComplete="shipping tel" required maxLength={30} placeholder="0801 234 5678" aria-describedby="delivery-phone-help" value={value.phone} onChange={e=>update('phone',e.target.value)}/><p id="delivery-phone-help" className="field-help">For delivery updates and directions.</p></div></div>
+ <div className="two"><div><label htmlFor="delivery-state">State / FCT</label><select id="delivery-state" autoComplete="shipping address-level1" required value={value.state} onChange={e=>update('state',e.target.value)}><option value="">Choose state</option>{nigeriaStates.map(state=><option key={state} value={state}>{state}</option>)}</select></div><div><label htmlFor="delivery-city">City or town</label><input id="delivery-city" autoComplete="shipping address-level2" required minLength={2} maxLength={100} value={value.city} onChange={e=>update('city',e.target.value)}/></div></div>
+ <label htmlFor="delivery-street">Street address</label><textarea id="delivery-street" autoComplete="shipping street-address" required minLength={5} maxLength={400} placeholder="House number, street and area. Add a nearby landmark if helpful." value={value.address_line} onChange={e=>update('address_line',e.target.value)}/><p className="field-help">Delivery within Nigeria. Check these details before requesting your quote.</p>
+ </fieldset>;
+}

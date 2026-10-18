@@ -1,0 +1,109 @@
+/* User-pinned SP3ND shopping system, adapted to BuyAm's own workflow. */
+.site-header { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 24px; min-height: 88px; padding: 18px 32px; border: 0; }
+.site-header .brand { gap: 8px; font-size: 25px; font-weight: 800; font-style: italic; letter-spacing: -.035em; width: fit-content; }
+.site-header .brand svg { margin: 0; align-self: center; color: var(--ink); }
+.site-header .shop-navigation { display: flex; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 999px; background: #111111; }
+.site-header .shop-navigation a { display: inline-flex; align-items: center; justify-content: center; min-height: 36px; padding: 8px 20px; color: var(--muted); border-radius: 999px; text-decoration: none; font-size: 13px; }
+.site-header .shop-navigation a[aria-current=page] { background: #202020; color: var(--ink); }
+.site-header nav>a[aria-current=page]::after { display: none; }
+.header-actions { display: flex; align-items: center; justify-content: flex-end; gap: 14px; }
+.header-account { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 10px 18px; border-radius: 999px; background: var(--accent); color: var(--on-accent); text-decoration: none; font-size: 13px; font-weight: 600; }
+.header-account:hover { background: var(--accent-hover); }
+.header-cart { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; color: var(--ink); border: 1px solid var(--line); border-radius: 999px; }
+.demo-strip { font-size: 11px; padding-block: 7px; color: #a3a3a3; background: #141414; }
+main { max-width: 1320px; margin-block: 28px 48px; }
+main:has(.shop-entry) { max-width: 1320px; margin-top: 0; }
+.simple-shop { max-width: 1240px; }
+.simple-shop.shop-entry,.simple-shop.shop-entry:has(.shopping-layout:not(.has-cart)) { max-width: 1240px; padding-top: 278px; }
+.shop-entry .shop-visual { top: -22px; left: 50%; right: auto; width: 100vw; height: 660px; transform: translateX(-50%); mask-image: linear-gradient(to bottom,#000 72%,transparent); }
+.shop-entry .shop-visual img { opacity: .46; object-fit: cover; object-position: center 42%; }
+.shop-entry .shop-visual::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg,#0e0e0e55,transparent 30%,transparent 70%,#0e0e0e55); }
+.shop-entry .shop-workbench { padding: 24px; background: #0e0e0ee8; border: 1px solid #373737; border-radius: 20px; backdrop-filter: blur(12px); }
+.shop-entry .shop-heading { display: flex; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: wrap; padding: 28px; margin: 0 0 24px; border: 1px solid #292929; border-radius: 12px; background: #141414c9; }
+.shop-entry .shop-heading h1 { font-size: 36px; font-weight: 700; line-height: 1.2; letter-spacing: -.035em; margin: 0; }
+.shop-entry .shop-heading h1 br { display: none; }
+.shop-entry .shop-heading h1 br::after { content: ' '; }
+.shop-entry .shop-heading p { flex-basis: 100%; order: 3; font-size: 14px; margin: -10px 0 0; }
+.supported-stores { position: static; display: flex; gap: 24px; margin: 0; }
+.supported-stores span { font-size: 28px; font-weight: 600; letter-spacing: -.055em; color: var(--ink); }
+.supported-stores span:first-child { font-weight: 400; }
+.product-link-form .link-field { background: #0c0c0c; border-color: #353535; border-radius: 12px; }
+.product-link-form .link-field input { min-height: 64px; font-size: 14px; }
+.product-link-form .link-entry button { min-height: 64px; min-width: 172px; border-radius: 12px; }
+.product-link-form .link-field:focus-within { border-color: var(--accent); outline-color: #17c7ba40; }
+.shop-footnote { margin-top: 20px; }
+button,.button { border-radius: 12px; }
+input,textarea,select { border-radius: 10px; }
+.badge { background: #183936; color: #b3eee8; }
+.dashboard-sidebar { background: #111111; }
+.dashboard-brand { font-size: 25px; letter-spacing: -.035em; font-weight: 800; font-style: italic; gap: 8px; }
+.dashboard-brand svg { margin: 0; color: var(--ink); }
+.dashboard-navigation a[aria-current=page] { background: #242424; color: var(--ink); }
+.dashboard-navigation a[aria-current=page] svg { color: var(--accent); }
+.dashboard-panel { border: 1px solid var(--line); border-radius: 16px; background: #141414; }
+.priority-panel { background: #181818; }
+.dashboard-content { max-width: 1360px; }
+.workspace-tabs button[aria-pressed=true],.queue-tabs button[aria-pressed=true] { border-color: var(--accent); color: var(--accent); background: #142421; }
+.quote-workspace { max-width: 880px; }
+.quote-products { background: #141414; border: 1px solid var(--line); border-radius: 16px; }
+.quote-workspace .quote-page-heading h1 { font-weight: 600; font-size: 28px; letter-spacing: -.035em; }
+.quote-workspace .quote-product h2 { font-size: 20px; line-height: 1.5; }
+.quote-workspace .quotation-wait { background: #141414; border: 1px solid var(--line); border-radius: 12px; padding: 20px; margin-top: 16px; }
+.quote-faq { grid-template-columns: minmax(0,1fr) minmax(0,2fr); gap: 40px; }
+.quote-faq h2 { font-size: 18px; }
+.quote-faq-answers h3 { font-size: 14px; }
+.app-footer { background: var(--canvas); border-top: 1px solid #252525; padding-inline: 32px; }
+.footer-content { max-width: 1256px; padding-block: 24px 12px; }
+.footer-top { align-items: center; }
+.footer-identity { display: flex; align-items: center; gap: 20px; }
+.footer-brand { gap: 6px; font-size: 18px; font-weight: 800; font-style: italic; }
+.footer-brand svg { color: var(--ink); }
+.footer-identity p { margin: 0; font-size: 11px; }
+.app-footer nav { gap: 8px 24px; }
+.app-footer nav a { font-size: 12px; }
+.app-footer .demo-tools { margin-top: 4px; border: 0; padding: 0; }
+.app-footer .demo-tools summary { font-size: 11px; color: #a3a3a3; }
+.faq-page { max-width: 880px; margin-inline: auto; }
+.faq-page h1 { font-size: 32px; line-height: 1.25; font-weight: 600; margin: 20px 0 36px; }
+.faq-list article { border-top: 1px solid var(--line); padding-block: 24px; }
+.faq-list h2 { font-size: 16px; margin: 0 0 12px; }
+.faq-list p { font-size: 14px; margin: 0; max-width: 70ch; }
+::selection { color: #042b28; background: #70ded5; }
+@media(max-width:1100px) {
+ .shop-entry .shop-heading { gap: 16px; }
+ .shop-entry .shop-heading h1 { font-size: 30px; }
+ .supported-stores span { font-size: 24px; }
+ .footer-identity { display: block; }
+}
+@media(max-width:700px) {
+ .site-header { grid-template-columns: 1fr auto; gap: 10px 16px; padding: 12px 20px; }
+ .site-header .brand { font-size: 22px; }
+ .site-header .shop-navigation { grid-column: 1 / -1; grid-row: 2; justify-self: center; }
+ .site-header .shop-navigation a { padding: 7px 24px; min-height: 36px; }
+ .header-actions { grid-column: 2; grid-row: 1; gap: 8px; }
+ .header-account { padding: 9px 14px; }
+ .header-cart { width: 40px; height: 40px; }
+ main { margin-block: 24px 40px; padding-inline: 16px; }
+ .simple-shop.shop-entry,.simple-shop.shop-entry:has(.shopping-layout:not(.has-cart)) { padding-top: 150px; }
+ .shop-entry .shop-visual { height: 560px; top: 0; }
+ .shop-entry .shop-visual img { opacity: .38; object-position: center top; }
+ .shop-entry .shop-workbench { padding: 16px; border-radius: 16px; }
+ .shop-entry .shop-heading { padding: 20px 16px; margin-bottom: 20px; gap: 16px; }
+ .shop-entry .shop-heading h1 { font-size: 28px; }
+ .shop-entry .shop-heading p { order: initial; margin: 0; font-size: 13px; }
+ .supported-stores { order: 4; gap: 24px; }
+ .supported-stores span { font-size: 24px; }
+ .product-link-form .link-entry { display: grid; grid-template-columns: minmax(0,1fr); gap: 12px; }
+ .product-link-form .link-field input { font-size: 13px; min-height: 56px; }
+ .product-link-form .link-entry button { min-height: 52px; margin: 0; }
+ .quote-workspace .quote-page-heading h1 { font-size: 24px; }
+ .quote-workspace .quote-product h2 { font-size: 18px; }
+ .quote-workspace .quotation-wait { padding: 18px; }
+ .quote-faq { grid-template-columns: minmax(0,1fr); gap: 24px; }
+ .app-footer { padding-inline: 20px; }
+ .footer-top { align-items: flex-start; gap: 12px; }
+ .footer-identity { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+ .footer-identity p { font-size: 11px; }
+ .app-footer nav { gap: 4px 22px; }
+ .faq-page h1 { font-size: 28px; }
+}

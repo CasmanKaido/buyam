@@ -5,3 +5,13 @@ node_modules/
 *.tar.gz
 
 *.tsbuildinfo
+
+.buyam/
+
+extension/unpacked/
+extension/buyam-extension.zip
+
+# Local browser evidence and design-tool cache; keep briefs and design rules.
+.impeccable/review/
+.impeccable/hook.cache.json
+.DS_Store

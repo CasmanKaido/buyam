@@ -1,4 +1,16 @@
-'use client';
-import {useState} from 'react';
-type Q={id:string;product:string;email:string;url:string;quantity:number;variation:string;address:string;status:string};
-export default function Admin(){const [key,setKey]=useState(''),[rows,setRows]=useState<Q[]>([]),[message,setMessage]=useState(''),[busy,setBusy]=useState(false);async function load(){setBusy(true);try{const r=await fetch('/api/v1/admin/quotes',{headers:{Authorization:`Bearer ${key}`}});const v=await r.json();if(!r.ok)throw new Error(v.error);setRows(v);setMessage('')}catch(e){setMessage(String(e))}finally{setBusy(false)}}async function approve(e:React.FormEvent<HTMLFormElement>,id:string){e.preventDefault();setBusy(true);const f=new FormData(e.currentTarget);const breakdown=Object.fromEntries(['product','usDelivery','international','customs','localDelivery','service'].map(k=>[k,Number(f.get(k))]));try{const r=await fetch('/api/v1/admin/quotes',{method:'POST',headers:{Authorization:`Bearer ${key}`,'Content-Type':'application/json'},body:JSON.stringify({id,fx:Number(f.get('fx')),breakdown})});const v=await r.json();if(!r.ok)throw new Error(v.error);await load();setMessage(v.emailSent?'Approved. Email sent.':'Approved. Email was not sent; check the email service and outbox.')}catch(e){setMessage(String(e))}finally{setBusy(false)}}return <><span className="eyebrow">Staff workspace</span><h1>Make it happen.</h1><p className="notice">Initial development access uses a server-configured staff secret. Individual staff accounts and audit history must be added before public launch.</p><form className="card" onSubmit={e=>{e.preventDefault();void load()}}><label htmlFor="key">Staff access key</label><input id="key" type="password" value={key} onChange={e=>setKey(e.target.value)} autoComplete="off"/><button disabled={busy}>Load requests</button></form><p role="status">{message}</p>{rows.map(q=><article className="card" key={q.id}><span className="badge">{q.status}</span><h2>{q.product}</h2><p>{q.email} · Qty {q.quantity} · {q.variation}</p><p>{q.address}</p><a href={q.url} target="_blank" rel="noreferrer">Review store listing ↗</a>{q.status==='requested'&&<form onSubmit={e=>approve(e,q.id)}><div className="two">{[['product','Product total'],['usDelivery','US delivery'],['international','International shipping'],['customs','Customs'],['localDelivery','Nigerian delivery'],['service','Service fee']].map(([k,label])=><div key={k}><label htmlFor={`${q.id}-${k}`}>{label} (USD)</label><input id={`${q.id}-${k}`} name={k} type="number" min="0" step="0.01" required/></div>)}</div><label htmlFor={`${q.id}-fx`}>Exchange rate (NGN per USD)</label><input id={`${q.id}-fx`} name="fx" type="number" min="0.01" step="0.01" required/><p>Amounts cover the entire quantity. Approval is valid for 24 hours.</p><button disabled={busy}>Approve quotation & notify customer</button></form>}</article>)}</>}
+import { isDemo } from '../../lib/demo-config';
+import { redirect } from 'next/navigation';
+import { currentUser, requireStaff, requireOwner } from '../../lib/auth';
+import StaffQueue from './queue';
+export default async function Admin({searchParams}:{searchParams:Promise<{view?:string}>}) {
+  const {view}=await searchParams;
+  const user = await currentUser();
+  if (!user?.email_confirmed_at) redirect('/login?next=/admin');
+  try { await requireStaff(); }
+  catch (error) {
+    const forbidden = error instanceof Error && error.message === 'Forbidden';
+    return <section className="card"><h1>{forbidden ? 'Staff access required.' : 'Workspace unavailable.'}</h1><p>{forbidden ? 'Your account does not have a staff role. Ask the owner to grant access to your verified account.' : 'We could not verify staff access. Please try again once the database connection is ready.'}</p><a href="/account">Return to your account</a></section>;
+  }
+  let canManageRates=false;try{await requireOwner();canManageRates=true}catch{}
+  return <StaffQueue demo={isDemo()} canManageRates={canManageRates} initialWorkspace={view==='rates'?'rates':'requests'}/>;
+}

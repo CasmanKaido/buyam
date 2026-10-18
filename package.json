@@ -3,22 +3,34 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
+    "dev": "next dev --webpack",
     "build": "next build",
     "start": "next start",
     "test": "node --experimental-strip-types --test tests/*.test.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test:integration": "node --experimental-strip-types --test tests/integration/auth.test.ts",
+    "check:supabase": "node --env-file-if-exists=.env.local --experimental-strip-types scripts/check-supabase.ts",
+    "test:supabase": "node --env-file=.env.local --experimental-strip-types scripts/test-supabase.ts",
+    "test:demo": "node --experimental-strip-types --test tests/integration/demo.test.ts",
+    "test:paystack": "node --env-file=.env.local --experimental-strip-types scripts/test-paystack.ts",
+    "build:extension": "node scripts/build-extension.mjs",
+    "preview:extension": "node scripts/preview-extension.mjs",
+    "preview:recovery": "node --experimental-strip-types scripts/preview-submission-recovery.ts",
+    "mail:deliver": "node --env-file-if-exists=.env.local --experimental-strip-types scripts/deliver-mail.ts",
+    "test:imports:live": "node --env-file=.env.local --experimental-strip-types scripts/test-product-import-live.ts"
   },
   "dependencies": {
+    "@supabase/ssr": "0.12.7",
+    "@supabase/supabase-js": "2.118.0",
     "next": "^16.0.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
   "devDependencies": {
-    "typescript": "^5.9.0",
     "@types/node": "^24.0.0",
     "@types/react": "^19.0.0",
-    "@types/react-dom": "^19.0.0"
+    "@types/react-dom": "^19.0.0",
+    "typescript": "^5.9.0"
   },
   "type": "module",
   "engines": {

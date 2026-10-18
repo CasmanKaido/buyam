@@ -25,8 +25,8 @@ The first release is a mobile-friendly web application and desktop-friendly staf
 | Store support | Start with Amazon.com and eBay.com; expand per approved integration |
 | Store catalogue | Later phase; not required for paste-link launch |
 | AI | Deferred |
-| Shipping rates | Not selected; no real quotations until a partner and rules are configured |
-| Payments | Paystack integration planned, subject to merchant onboarding |
+| Shipping rates | Admin-controlled USD per kg; actual or higher-of actual/volumetric package weight, configurable divisor/increment; carrier validation and production persistence pending |
+| Payments | Paystack selected for fiat; hosted sandbox checkout implemented. Live settlement/onboarding and crypto provider/integration remain deferred |
 | Hosting | Commercially suitable server hosting; verify pricing and runtime compatibility before purchase |
 
 API access and store data permissions must be verified for the actual assisted-purchase model. No promise of universal scraping or automatic store checkout is made.
@@ -83,6 +83,8 @@ The waiting timer uses server-created timestamps and continues across reloads. I
 A quotation must capture a complete snapshot, not refer to mutable current settings.
 
 **Customer total = source purchase charges converted at the recorded exchange rate + international shipping + customs/import allowance or confirmed charges + Nigerian delivery + service fee + any separately disclosed payment charge.**
+
+Rounding policy: new USD charges must use whole cents. Decimal USD amounts and the recorded FX rate are converted exactly; the aggregate NGN total rounds half-up to one kobo. Displayed charge rows receive whole kobo using largest-remainder allocation (ties use product, US delivery, international shipping, customs, Nigerian delivery, service order), so they always sum to the saved total. Existing quotation versions keep their saved total; rendering never reprices an issued quote.
 
 Each charge stores its own currency, amount and whether it is estimated or confirmed. Never convert a Nigerian delivery charge twice. Percentage fees identify the precise base used. Monetary amounts use integer minor units with a documented rounding policy; never trust a browser-provided total.
 
@@ -170,13 +172,21 @@ Do not mark a phase complete because files exist. A phase is complete only when 
 
 ## 13. Current implementation assessment
 
-**Implemented in source, not end-to-end verified:** manual product request; initial Supabase schema; bearer-link quote access; elapsed timer/polling; development admin queue; six-charge calculator; approval/24-hour expiry; one email send attempt with an outbox; acceptance endpoint.
+**Implemented in source, not live end-to-end verified:** manual product request; Supabase schemas; customer signup/email confirmation/sign-in/out/password recovery; account-scoped request history and access; server-enforced staff roles; bearer-link quote access; elapsed timer/polling; six-charge calculator; approval/24-hour expiry with staff actor and atomic audit record; one email send attempt with an outbox; acceptance endpoint.
 
-**Verified:** five domain unit tests pass for totals, invalid amounts and URL validation.
+**Locally verified:** domain/auth unit tests, TypeScript and Next.js production build. An isolated HTTP suite exercises the real application routes against a fake Supabase transport; live database policies and multi-session email flows require the configured project.
 
-**Not implemented or not connected:** store extraction, production accounts/roles, robust background jobs/retries, quotation version history, payments, purchasing/tracking operations, production monitoring and live provider credentials.
+**Not implemented or not connected:** real owner setup and delivered-email walkthrough, request throttling/bot protection, store extraction, robust background jobs/retries, quotation version history, payments, purchasing/tracking operations and production monitoring. Auth screens and bearer-token API support exist; native client auth remains future work.
 
-**Environment blockers:** package registry and Sites Git host were unreachable; dependency installation, complete typecheck/build, database integration and browser QA remain pending. The static prototype is separate from the Next.js source.
+**Live database verification:** connected the existing BuyAm project, applied both migrations, passed the SQL isolation/permission tests and confirmed test records rolled back on 16 October 2026. Auth email confirmation is enabled.
+
+**Live application verification:** real Auth sign-ins, independent sessions, request persistence, isolation, staff approval/audit, acceptance, expiry, role revocation and recovery-token cookie sessions passed with synthetic accounts; test records were removed.
+
+**Live acceptance pending:** complete real-owner setup, delivered-email and browser waiting/polling checks in [SUPABASE_SETUP.md](SUPABASE_SETUP.md). The static prototype is separate from the Next.js source.
+
+### Development preview
+
+At the user's request, live Supabase onboarding is paused while product work continues in an explicit local demo. Demo customer/staff identities, product requests, addresses, pricing and rates are synthetic; they do not satisfy live provider or real-pricing requirements. The intake now uses link entry, item confirmation and delivery steps; demo product details are explicitly synthetic, while the non-demo path uses manual listing details. The demo also implements staff/customer clarification threads and versioned price revisions with fresh acceptance and stale-edit checks. Accepted demo quotations also create payment-pending orders. A seeded order with explicitly simulated payment supports staff shipment progression, tracking details, timestamped customer updates and delay resolution. Demo checkout reviews the accepted total/address and simulates success, failure or cancellation; success enters the sample purchase queue with a persistent confirmation. No payment details or funds are collected. Purchasing stays blocked on unpaid orders, and unpaid quotation revisions require fresh acceptance. Staff demo fulfilment now records store references/purchase costs, warehouse receipts/weight and shipping costs. Unavailable-item and cost-change reviews pause progression until a recorded resolution; internal records are excluded from customer views and accepted prices remain unchanged. The demo also supports owner-requested cancellation, staff approval/decline with explanations, fulfilment holds and a one-time full simulated refund on cancelled paid orders. Delivered orders, returns, partial refunds and actual money movement remain outside this demo. The staff demo groups requests and orders into searchable queues with status/attention filters, exception priority and next-action guidance. The customer account dashboard separates actionable next steps, quotations, active orders and completed/cancelled history, with expiry/hold-aware actions and visible refund/tracking state. A customer updates inbox derives the latest 100 customer-facing history events, links to current quotations/orders and persists customer-scoped read markers locally; it sends no email or push notifications. These features have not been migrated to Supabase. Development uses a separate persistent local store and disables email; production ignores the demo flag and retains verified account/role enforcement. The production requirements and exit gates above remain unchanged.
 
 ## 14. Pilot success measures
 
@@ -199,3 +209,51 @@ AI assistant; native apps; automated supplier purchasing; universal US-store cov
 ## 17. Change control
 
 Keep this PRD versioned in Git. Update requirements and acceptance criteria before adding major scope. Track implementation in BUILD_PLAN.md; use small branches and reviewed changes, with tests attached to each phase's exit gate.
+
+## Independent shopping flow (16 October 2026)
+
+User confirmed BuyAm keeps its own pricing and fulfilment while matching the reference shopping interaction. Local demo now supports product import/explicit manual fallback, cart editing, delivery review and one cart quotation carried into an order. Optional server-only Firecrawl extraction is wired but awaits a locally configured key and real-link validation. Live multi-item persistence is pending. See [setup and scope](PRODUCT_IMPORT.md).
+
+## Weight-based shipping direction — 16 October 2026
+
+Admin sets per-kg rate and package billing rules. Import available weight/dimensions with package/product provenance; staff confirm package measurements and packing quantities before issuing a cart quotation. Preserve rate and measurement snapshots per quotation revision and accepted order. Fiat/crypto payments are a later milestone. See [implementation and boundaries](WEIGHT_BASED_SHIPPING.md).
+
+## Browser extension direction —17October2026
+
+User approved an independent BuyAm extension following the supplied SP3ND interaction references: embedded store product panel → BuyAm cart overlay → website delivery and quotation flow. The first unpacked MV3 implementation supports Amazon.com/eBay.com listing previews, editable exact options and quantities, browser-local cart persistence and explicit website handoff. Accounts, staff review, kg-based pricing, quote acceptance, Paystack sandbox and tracking stay in the website. Missing measurements/prices remain unknown pending review. Local fixture/browser handoff checks pass; installed Chrome, representative real store layouts and Web Store distribution remain pending. Live payments remain deferred until the product is complete. See EXTENSION.md.
+
+### Delivery contact requirement —17October2026
+
+Each new quotation request requires a structured recipient name, Nigerian mobile number, canonical state/FCT, city/town and street address. The authenticated server validates and normalizes them and derives address text. Contacts are saved with the quote and copied into accepted-order/test-run snapshots; existing legacy records keep their old addresses without fabricated contacts. Contact details are visible only through authorized staff/owning-account projections, not possession of a quote capability alone. Cart/extension drafts do not store them. Phone reachability, address serviceability and post-submission editing remain separate work.
+
+### Submission reliability —18October2026
+
+A customer's repeated submission of the same attempt must resolve to one quotation, including concurrent requests and lost responses. Changed contents under a committed attempt must not alter the saved quotation. Recovery requires verified account ownership and must not expose another customer's data or reissue a capability token. Starting a genuinely new request is an explicit choice. Cross-device semantic cart deduplication is outside this milestone. See REQUEST_RETRIES.md for implementation evidence and browser acceptance status.
+
+### Shared usage protection —18October2026
+
+Imports, paid extraction and new quotation creation require server-owned account/site usage reservations shared across instances. Exhaustion must provide retry guidance, preserve saved-request recovery and avoid unnecessary paid provider calls. Optional enrichment must retain direct/manual fallback when its budget cannot be reserved. Body limits must apply to streamed bytes. See REQUEST_LIMITS.md for thresholds, fixed-window semantics and outstanding hosting-edge/signup protection.
+
+### Quote link lifecycle —18October2026
+
+Original request capabilities expire after seven days. Approval continuation capabilities retain the quotation's acceptance deadline. Verified owning customers or assigned staff can permanently disable both paths with version checks and an atomic actor audit; account access and order state remain available. Link checks also run at acceptance commit. Owning-account recovery is available without reissuing a secret. Revocation does not change price validity; re-enabling sharing is outside this milestone. Local implementation, rollback SQL and real multi-account verification passed. The Supabase migration is applied; temporary fixtures were removed. See QUOTE_LINKS.md.
+
+### Full-history lists —18October2026
+
+Dedicated customer quotation/order/history and staff quotation/order/test-order queues search and filter all authorized records before returning a25-row page. Counts reflect the complete scoped dataset; customer projections exclude staff-only fields and token hashes. Filters reset pagination, boundaries disable navigation, empty results explain filters and failures offer retry. Recent-record overview/action/analytics and inbox surfaces remain explicitly outside this pagination milestone. See RECORD_PAGES.md for query semantics, verification and offset-boundary limitations.
+
+## Durable quotation notifications —18October2026
+
+Approval/revision and their private email jobs now commit together. A separate, explicitly enabled worker supports leased claims, stable provider deduplication, bounded retries and stale-quote suppression. Sending remains paused and no scheduler is installed. Real sender/inbox verification, staff outbox UI, bounce handling and order milestone mail remain outstanding; F05 is partially resolved, not launch-complete. See [EMAIL_OUTBOX.md](EMAIL_OUTBOX.md).
+
+## Reusable standard packages —18October2026
+
+Staff can explicitly save verified per-unit packages from approved quotes, with exact product/option matching, source notes, private versioned audit,90-day expiry and disable/reverify controls. Matching future admin quote preparation prefills measurements and recalculates shipping with current rules. Existing prices are not reused, and staff still confirms suitability before issuing quotes. Migration `20261018074423_reusable_packages.sql` is applied. See [workflow, checks and remaining automation](REUSABLE_PACKAGES.md).
+
+## Owner pricing and cart estimates — 18 October 2026
+
+Owner-managed FX expiry, explicit allowances and service fees now support a non-binding customer delivered estimate using recent signed USD prices, exact verified packages and current shipping rules. Missing, edited or expired inputs require staff review. Actual pricing remains unset; approved quotes and payments remain independent. Migration `20261018080549_estimate_pricing.sql` is applied. 118 unit tests, build/typecheck, protected API, rollback SQL, full demo and live Supabase workflow passed; synthetic records were removed. See [setup, safeguards and remaining automation](CART_ESTIMATES.md).
+
+## Automatic reference rate and listing recovery — 18 October 2026
+
+Owner pricing supports an opt-in daily USD/NGN reference plus an explicit fixed NGN addition per dollar. Source, publication time and resulting rate are visible; server-derived values reject browser-supplied feed data, stale inputs fall back to review, and existing quotes/payments stay fixed. Cart items can reread their listing, then explicitly save refreshed details or cancel without losing the line/quantity. Actual business pricing remains unset. See [setup, caching, limits and verification](AUTOMATIC_EXCHANGE_RATE.md).

@@ -1,0 +1,21 @@
+begin;
+insert into auth.users(id,email,email_confirmed_at) values('fa000000-0000-4000-8000-000000000001','pricing-owner@example.invalid',now()),('fa000000-0000-4000-8000-000000000002','pricing-staff@example.invalid',now());
+insert into public.staff_roles(user_id,role) values('fa000000-0000-4000-8000-000000000001','owner'),('fa000000-0000-4000-8000-000000000002','staff');
+set local role service_role;
+do $$ declare v integer;r jsonb;begin
+ select coalesce(max(version),0) into v from public.estimate_pricing;
+ r:=jsonb_build_object('version',v+1,'enabled',true,'fx',1600,'fx_valid_until',now()+interval '1 day','us_delivery_usd',2,'customs_usd',3,'local_delivery_usd',4,'service_mode','percentage','service_value',5,'estimate_minutes',10,'updated_at',now());
+ begin perform public.save_estimate_pricing('fa000000-0000-4000-8000-000000000002',v,r);raise exception 'Staff changed pricing';exception when raise_exception then if sqlerrm<>'Owner required' then raise;end if;end;
+ perform public.save_estimate_pricing('fa000000-0000-4000-8000-000000000001',v,r);
+ if not exists(select 1 from public.estimate_pricing_history where version=v+1 and actor='fa000000-0000-4000-8000-000000000001') then raise exception 'Pricing audit missing';end if;
+ begin perform public.save_estimate_pricing('fa000000-0000-4000-8000-000000000001',v,r);raise exception 'Stale pricing accepted';exception when sqlstate 'PT409' then null;end;
+ begin perform public.save_estimate_pricing('fa000000-0000-4000-8000-000000000001',v+1,(r||jsonb_build_object('version',v+2))-'customs_usd');raise exception 'Missing charge accepted';exception when check_violation then null;end;
+ if (select version from public.estimate_pricing where id=true)<>v+1 then raise exception 'Failed write partially persisted';end if;
+ perform public.save_estimate_pricing('fa000000-0000-4000-8000-000000000001',v+1,r||jsonb_build_object('version',v+2,'enabled',false));
+end $$;
+set local role authenticated;
+do $$ begin begin perform * from public.estimate_pricing;raise exception 'Public pricing access';exception when insufficient_privilege then null;end;begin perform public.save_estimate_pricing(null,0,'{}');raise exception 'Public pricing RPC';exception when insufficient_privilege then null;end;end $$;
+set local role anon;
+do $$ begin begin perform * from public.estimate_pricing_history;raise exception 'Anonymous history access';exception when insufficient_privilege then null;end;end $$;
+reset role;
+rollback;

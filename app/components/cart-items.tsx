@@ -1,0 +1,6 @@
+import type { CartItem } from '../../lib/shopping-cart';
+import { productImageURL } from '../../lib/product-image';
+export function CartItems({items}:{items?:CartItem[]}){
+ if(!items?.length)return null;
+ return <section className="confirmed-cart"><h3>Item details</h3><p>Listing prices are previews. Staff confirm your full delivered quotation.</p><ol>{items.map(item=><li key={item.id}><div className="confirmed-item-main">{productImageURL(item.image)&&<img src={productImageURL(item.image)!} alt="" width={72} height={72} referrerPolicy="no-referrer"/>}<div><strong>{item.product}</strong><p>{item.variation||'No variation specified'} · Quantity {item.quantity}</p><a href={item.url} target="_blank" rel="noreferrer">View listing</a>{item.unit_price_minor!==null&&item.currency&&<p>Listing price per item: {new Intl.NumberFormat('en-US',{style:'currency',currency:item.currency}).format(item.unit_price_minor/100)}</p>}{item.measurements&&<p>Listing measurements · {item.measurements.basis} · unverified: {item.measurements.weight_kg!==null?`${item.measurements.weight_kg} kg`:'weight unavailable'}{item.measurements.length_cm&&item.measurements.width_cm&&item.measurements.height_cm?` · ${item.measurements.length_cm} × ${item.measurements.width_cm} × ${item.measurements.height_cm} cm`:''}</p>}</div></div></li>)}</ol></section>;
+}

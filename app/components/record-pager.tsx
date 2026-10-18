@@ -1,0 +1,3 @@
+export function RecordPager({page,pages,total,busy=false,onPage,href}:{page:number;pages:number;total:number;busy?:boolean;onPage?:(page:number)=>void;href?:(page:number)=>string}){
+ return <nav className="account-actions" aria-label="Record pages"><p role="status">{busy?'Loading records…':`${total} result${total===1?'':'s'} · Page ${page} of ${pages}`}</p>{onPage?<><button type="button" className="text-button" disabled={busy||page<=1} onClick={()=>onPage(page-1)}>Previous</button><button type="button" className="text-button" disabled={busy||page>=pages} onClick={()=>onPage(page+1)}>Next</button></>:<>{page>1&&<a rel="prev" href={href?.(page-1)}>Previous</a>}{page<pages&&<a rel="next" href={href?.(page+1)}>Next</a>}</>}</nav>;
+}

@@ -1,0 +1,18 @@
+'use client';
+import { useState } from 'react';
+import { type InboxItem } from '../../../lib/customer-inbox';
+export default function Inbox({initial,demo=false}:{initial:InboxItem[];demo?:boolean}){
+ const [items,setItems]=useState(initial),[unreadOnly,setUnreadOnly]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState('');
+ const unread=items.filter(item=>!item.read).length,visible=items.filter(item=>!unreadOnly||!item.read);
+ async function load(ids?:string[],read=true){
+  if(busy)return;setBusy(true);setError('');setMessage('');
+  try{const response=await fetch('/api/v1/inbox',ids?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ids,read})}:{cache:'no-store'});const data=await response.json();if(!response.ok)throw new Error(data.error);setItems(data);setMessage(ids?(read?'Updates marked as read.':'Update marked unread.'):'Inbox refreshed.')}
+  catch(e){setError(e instanceof Error?e.message:'Unable to update your inbox. Refresh and try again.')}
+  finally{setBusy(false)}
+ }
+ return <div className="customer-inbox"><a href="/account">Back to your dashboard</a><h1>Your updates.</h1><p>Catch up on quotations, shipments and decisions from the team. {demo?'These are local demo updates; no email or push notification is sent.':'These updates are saved in your account. Email and push delivery are not connected.'}</p>
+ <div className="inbox-toolbar"><div className="queue-tabs" role="group" aria-label="Updates to show"><button aria-pressed={!unreadOnly} disabled={busy} onClick={()=>setUnreadOnly(false)}>All updates ({items.length})</button><button aria-pressed={unreadOnly} disabled={busy} onClick={()=>setUnreadOnly(true)}>Unread ({unread})</button></div><button className="text-button" disabled={busy} onClick={()=>void load()}>Refresh updates</button><button className="text-button" disabled={busy||!visible.some(item=>!item.read)} onClick={()=>void load(visible.filter(item=>!item.read).map(item=>item.id))}>Mark shown as read</button></div>
+ <p className="field-help">Showing up to 100 of your latest updates, newest first. Updates record what happened at the time; open the quotation or order for current status. Opening it does not mark the update as read.</p><p role="status">{busy?'Updating inbox…':message||`${unread} unread ${unread===1?'update':'updates'}`}</p><p className="error" role="alert">{error}</p>
+ {!visible.length?<section className="inbox-empty"><h2>{unreadOnly?'You’re all caught up.':'No updates yet.'}</h2><p>{unreadOnly?'New updates will appear here when you refresh.':'Quote approvals, questions and shipment updates will appear here as the team works on your request.'}</p><a href={unreadOnly?'#all-updates':'/account'} onClick={unreadOnly?e=>{e.preventDefault();setUnreadOnly(false)}:undefined}>{unreadOnly?'Show all updates':'Return to your dashboard'}</a></section>:<ol className="inbox-list" id="all-updates">{visible.map(item=><li key={item.id} className={item.read?'read-update':'unread-update'}><div className="inbox-meta"><span className="badge">{item.read?'Read':'Unread'} · {item.source==='quotation'?'Quotation':'Order'}</span><time dateTime={item.at}>{new Date(item.at).toLocaleString('en-NG',{timeZone:'Africa/Lagos'})}</time></div><h2>{item.title}</h2><p className="inbox-product">{item.product}</p><p className="inbox-message">{item.message}</p><div className="inbox-actions"><a href={item.href}>{item.source==='quotation'?'Open quotation':'Open order & history'}</a><button className="text-button" disabled={busy} onClick={()=>void load([item.id],!item.read)}>{item.read?'Mark unread':'Mark as read'}</button></div></li>)}</ol>}
+ </div>;
+}

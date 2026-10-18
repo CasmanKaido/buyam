@@ -1,0 +1,65 @@
+import assert from 'node:assert/strict';
+import {createServer} from 'node:http';
+import {randomUUID} from 'node:crypto';
+import {cp,mkdir,mkdtemp,rm,symlink} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {once} from 'node:events';
+import {spawn} from 'node:child_process';
+import {createClient} from '@supabase/supabase-js';
+import {createDemoOrder} from '../lib/order-workflow.ts';
+import {paystackKey} from '../lib/paystack.ts';
+// Explicit, interactive sandbox test. Creates only temporary, non-staff users.
+const url=process.env.SUPABASE_URL||process.env.NEXT_PUBLIC_SUPABASE_URL;
+const key=process.env.SUPABASE_SERVICE_ROLE_KEY;
+const publicKey=process.env.SUPABASE_PUBLISHABLE_KEY||process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+if(!url||!key||!publicKey||new URL(url).hostname.split('.')[0]!==process.argv[2])throw new Error('Pass the configured Supabase project ref explicitly.');
+paystackKey();
+const service=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});
+const marker=`buyam-paystack-${randomUUID()}`,email=`${marker}@example.com`;
+// Synthetic fixture password only. This account is deleted after the test.
+const password='BuyAm-Checkout-QA-2026!';
+const quoteId=randomUUID(),orderId=randomUUID();let userId:string|undefined,app:ReturnType<typeof spawn>|undefined,fixture:string|undefined;
+let failed=false,stage='temporary account';
+try{
+ const user=await service.auth.admin.createUser({email,password,email_confirm:true,user_metadata:{buyam_test:marker}});assert.ok(!user.error&&user.data.user);userId=user.data.user.id;
+ const customer=createClient(url,publicKey,{auth:{persistSession:false,autoRefreshToken:false}}),login=await customer.auth.signInWithPassword({email,password});assert.ok(login.data.session&&!login.error);const jwt=login.data.session.access_token;
+ const at=new Date().toISOString(),expires=new Date(Date.now()+86400000).toISOString(),breakdown={product:1,usDelivery:0,international:0,customs:0,localDelivery:0,service:0};
+ const q={id:quoteId,customer_id:userId,email,product:'QA Paystack sandbox · no physical purchase',url:'https://www.amazon.com/dp/BUYAMTEST',quantity:1,variation:'Sandbox test only',address:'Synthetic test address, Lagos',access_hash:'0'.repeat(64),status:'accepted',revision:1,state_version:2,accepted_revision:1,accepted_at:at,approved_at:at,expires_at:expires,fx:100,total_minor:10000,breakdown,revisions:[{revision:1,breakdown,fx:100,total_minor:10000,approved_at:at,expires_at:expires,reason:'Sandbox fixture',accepted_at:at,superseded_at:null}]};
+ assert.equal((await service.from('quotes').insert(q)).error,null);
+ const order=createDemoOrder(q,orderId,at);
+ assert.equal((await service.from('orders').insert({id:orderId,quote_id:quoteId,customer_id:userId,created_at:at,version:0,document:order})).error,null);
+ assert.equal((await service.from('quotes').update({order_id:orderId}).eq('id',quoteId)).error,null);
+ const probe=createServer();probe.listen(0,'127.0.0.1');await once(probe,'listening');const port=(probe.address() as {port:number}).port;await new Promise<void>(resolve=>probe.close(()=>resolve()));
+ const origin=`http://127.0.0.1:${port}`;
+ fixture=await mkdtemp(join(tmpdir(),'buyam-paystack-browser-'));
+ for(const path of ['app','lib','public','proxy.ts','package.json','tsconfig.json','next-env.d.ts'])await cp(join(process.cwd(),path),join(fixture,path),{recursive:true});
+ await symlink(join(process.cwd(),'node_modules'),join(fixture,'node_modules'),'dir');
+ app=spawn(process.execPath,['node_modules/next/dist/bin/next','dev','--webpack','--hostname','127.0.0.1','--port',String(port)],{cwd:fixture,env:{...process.env,NODE_ENV:'development',BUYAM_DEMO_MODE:'false',APP_ORIGIN:origin,RESEND_API_KEY:'',EMAIL_FROM:''},stdio:['ignore','pipe','pipe']});app.stdout?.resume();app.stderr?.resume();
+ const api=(path:string,body?:unknown)=>fetch(origin+path,{method:body?'POST':'GET',headers:{Authorization:`Bearer ${jwt}`,'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{}),signal:AbortSignal.timeout(20000)});
+ stage='sandbox checkout initialization';
+ for(let i=0;;i++){try{if((await fetch(origin+'/login')).ok)break}catch{}if(i>120)throw new Error('Server not ready');await new Promise(r=>setTimeout(r,200))}
+ const checkout=await api('/api/v1/payments/paystack',{order:orderId,version:0,revision:1});const initialized=await checkout.json();if(!checkout.ok)console.error(`Sandbox initialization HTTP ${checkout.status}: ${initialized.error??'Unavailable'}`);assert.equal(checkout.status,200,'Sandbox initialization failed');assert.ok(initialized.url);
+ console.log(JSON.stringify({ready:true,origin,email,orderId,reference:initialized.reference,amountNGN:100}));
+ // Open the printed origin, sign in with this fixture's test password and follow
+ // Paystack's published test-card flow. Press Enter here after the return page.
+ stage='interactive sandbox checkout';process.stdin.resume();
+ await Promise.race([once(process.stdin,'data'),new Promise((_,reject)=>{const timer=setTimeout(()=>reject(new Error('Browser test timed out')),600000);timer.unref()})]);process.stdin.pause();
+ stage='server verification';const verification=await api('/api/v1/payments/paystack',{action:'verify',reference:initialized.reference});assert.equal(verification.status,200);const receipt=await verification.json();assert.equal(receipt.status,'success');assert.equal(receipt.amount_minor,10000);assert.equal(receipt.test,true);
+ const persisted=await service.from('orders').select('document').eq('id',orderId).single();assert.equal(persisted.data?.document.payment,'not_started');assert.equal(persisted.data?.document.stage,'awaiting_payment');
+ console.log('PASS Real Paystack sandbox checkout verified at saved NGN amount; real fulfilment remains blocked.');
+}catch{failed=true;console.error(`FAIL Sandbox check at ${stage}; provider details and credentials suppressed.`)}finally{
+ app?.kill('SIGTERM');if(app&&app.exitCode===null)await once(app,'exit');if(fixture)await rm(fixture,{recursive:true,force:true});
+ let cleanupFailed=false;
+ const runs=await service.from('test_order_runs').select('id').eq('source_order_id',orderId);if(runs.error)cleanupFailed=true;
+ for(const run of runs.data??[]){if((await service.from('test_order_activity').delete().eq('run_id',run.id)).error)cleanupFailed=true;}
+ if((await service.from('test_order_runs').delete().eq('source_order_id',orderId)).error)cleanupFailed=true;
+
+ for(const [table,column,id] of [['paystack_test_payments','order_id',orderId],['orders','id',orderId],['quotes','id',quoteId]]){
+  if(table==='orders'){const result=await service.from('quotes').update({order_id:null}).eq('id',quoteId);if(result.error)cleanupFailed=true}
+  const result=await service.from(table).delete().eq(column,id);if(result.error)cleanupFailed=true;
+ }
+ if(userId&&(await service.auth.admin.deleteUser(userId)).error)cleanupFailed=true;
+ if(cleanupFailed){failed=true;console.error(`Cleanup needs review: ${quoteId} / ${orderId}`)}else console.log('PASS Temporary Supabase payment fixtures removed; external Paystack test history remains in the provider dashboard.');
+}
+if(failed)process.exitCode=1;

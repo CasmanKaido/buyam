@@ -1,0 +1,17 @@
+import {readFile,writeFile,mkdir,copyFile} from 'node:fs/promises';
+import {appOrigin} from '../extension/src/core.mjs';
+const out=new URL('../extension/unpacked/',import.meta.url),src=new URL('../extension/src/',import.meta.url);
+await mkdir(out,{recursive:true});
+const origin=appOrigin(process.env.BUYAM_EXTENSION_ORIGIN||'http://127.0.0.1:3100');
+const matches=['https://www.amazon.com/*','https://amazon.com/*','https://www.ebay.com/*','https://ebay.com/*'];
+const manifest={manifest_version:3,name:'BuyAm — Shop US stores',version:'0.1.0',description:'Add Amazon and eBay products to a BuyAm cart and request delivery to Nigeria.',permissions:['storage'],background:{service_worker:'background.mjs',type:'module'},action:{default_popup:'popup.html',default_title:'Your BuyAm cart'},options_page:'options.html',content_scripts:[{matches,js:['content.js'],run_at:'document_idle'}],web_accessible_resources:[{resources:['inter.ttf'],matches}],content_security_policy:{extension_pages:"script-src 'self'; object-src 'none'"}};
+await writeFile(new URL('manifest.json',out),JSON.stringify(manifest,null,2));
+await writeFile(new URL('config.json',out),JSON.stringify({origin}));
+const css=await readFile(new URL('ui.css',src),'utf8');
+const sources=await Promise.all(['core.mjs','extract.mjs','ui.mjs','content.mjs'].map(file=>readFile(new URL(file,src),'utf8')));
+const bundle=sources.map(code=>code.replace(/^import .*?;\n/gm,'').replace(/^export /gm,'')).join('\n');
+await writeFile(new URL('content.js',out),`(()=>{\n'use strict';\nconst BUYAM_STYLES=${JSON.stringify(css)};\n${bundle}\n})();\n`);
+for(const file of ['core.mjs','extract.mjs','ui.mjs','ui.css','background.mjs','popup.html','popup.mjs','popup.css','options.html','options.mjs','options.css'])await copyFile(new URL(file,src),new URL(file,out));
+await copyFile(new URL('../public/fonts/inter.ttf',import.meta.url),new URL('inter.ttf',out));
+await copyFile(new URL('../public/fonts/inter-OFL.txt',import.meta.url),new URL('FONT-LICENSE.txt',out));
+console.log(`Extension built: ${out.pathname}\nBuyAm website: ${origin}\nLoad this folder using Chrome → Extensions → Developer mode → Load unpacked.`);

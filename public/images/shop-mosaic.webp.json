@@ -1,0 +1,7 @@
+{
+  "source": "Built-in image_gen",
+  "created": "2026-10-17",
+  "prompt": "Create a production website background photograph asset, landscape 1536x1024. A precise edge-to-edge mosaic of 12 individual high-end ecommerce studio product photographs in a 4 column by 3 row grid, dark charcoal gutters about 14px and softly rounded individual image corners. Each tile has a neutral light grey photographic studio background, one unbranded realistic product centered: laptop open, over-ear headphones, white sneaker, carry-on luggage, espresso machine, compact camera, smartphone back, wireless earbuds case, game controller, leather handbag, desk lamp, smartwatch. All products complete, no duplicates. Crisp realistic photography, restrained neutral blacks silvers off-whites with a few natural brown leather tones. Even lighting. No text, no logos, no prices, no UI, no buttons, no watermarks, no gradients or dark overlay (the site will apply its own overlay). Consistent sophisticated shopping collage. This is illustrative background, not a real catalog.",
+  "usage": "Original illustrative product mosaic; not catalog inventory",
+  "conversion": "WebP quality84 from generated PNG"
+}

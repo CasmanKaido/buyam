@@ -1,0 +1,6 @@
+import { shippingStages, stageLabel, type DemoOrder } from '../../lib/order-workflow';
+export function OrderTimeline({order}:{order:DemoOrder}) {
+ const current=shippingStages.indexOf((order.cancelled_from??order.stage) as typeof shippingStages[number]);
+ return <>{order.stage==='cancelled'&&<p className="notice">This order is cancelled. The milestones show where fulfilment stopped.</p>}<ol className="shipment-progress" aria-label="Shipment milestones">{shippingStages.map((stage,index)=><li key={stage} className={index<current?'complete':index===current?'current':''} aria-current={index===current&&order.stage!=='cancelled'?'step':undefined}><span aria-hidden="true">{index+1}</span>{stageLabel[stage]}</li>)}</ol>
+ <section className="order-history"><h2>Order history</h2><ol>{order.events.map(event=><li key={event.id} className={event.kind==='delay'?'delay-event':''}><div><strong>{event.kind==='delay'?'Delay reported':event.kind==='resolved'?'Delay resolved':event.kind==='tracking'?'Tracking updated':event.kind==='note'?'Team update':stageLabel[event.stage]}</strong><time dateTime={event.at}>{new Date(event.at).toLocaleString('en-NG',{timeZone:'Africa/Lagos'})}</time></div><p>{event.note}</p></li>)}</ol></section></>;
+}

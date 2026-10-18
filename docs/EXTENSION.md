@@ -1,0 +1,51 @@
+# BuyAm browser extension
+
+## Implemented scope
+
+Chrome Manifest V3 extension in `extension/src`, built into ignored `extension/unpacked`. Amazon.com and eBay.com desktop product pages get a compact BuyAm panel above the purchase box when its known container exists. A fixed panel is the fallback. Store purchase controls remain separate. This is an independent BuyAm implementation; it does not use SP3ND services or assets.
+
+- Extracts main title, supported store image, a single listing price/currency, available selected options and explicitly labelled package measurements. Pounds/inches normalize to kg/cm. Unknowns stay unknown; product weight never fills a package-weight gap.
+- Editable item name/options, quantity, Add to BuyAm cart, confirmation through the cart overlay, quantity updates/removal, subtotal and continue action.
+- Extension-local cart shared across tabs and the toolbar popup. Worker serializes writes so simultaneous adds do not overwrite each other. Exact URL/options duplicates merge; different options stay separate. Maximum10 lines/100 units matches the website.
+- Website address configurable in extension settings; clear-cart action requires confirmation. The default is the existing local BuyAm preview, `http://127.0.0.1:3100`.
+- `Continue on BuyAm` opens `/extension` with a bounded versioned item payload in the URL fragment, not the query or HTTP request. The website validates every item again, stages it in this tab, removes the fragment and asks the customer to confirm before merging with their tab cart. No quote is created by opening the link.
+- Delivery address, verified account, staff kg pricing, quote acceptance, sandbox Paystack and tracking use the existing website flow. No credentials, addresses or payment data live in the extension. Unknown package weight is confirmed by staff; no invented delivered total.
+
+## Build and load locally
+
+1. Run `npm run build:extension` from BuyAm.
+2. In **Google Chrome**, open `chrome://extensions`.
+3. Turn on **Developer mode**, click **Load unpacked**, and select the generated `extension/unpacked` directory in this project.
+4. Pin **BuyAm — Shop US stores** from Chrome's extensions menu.
+5. Keep BuyAm running at `http://127.0.0.1:3100`. If the address differs, open BuyAm extension **Details → Extension options** and save the correct origin.
+6. Open an Amazon.com or eBay.com product. Reload existing store tabs after loading/updating the extension.
+7. Confirm item, price and exact options, add to the BuyAm cart, then continue. Confirm the transferred items on BuyAm, enter delivery details and request a quote.
+
+For a hosted private test build, run `BUYAM_EXTENSION_ORIGIN=https://your-actual-host npm run build:extension` using the actual BuyAm host. HTTPS origins and local HTTP loopback development origins are accepted. Never include API keys in this setting. After rebuilding, choose **Reload** on Chrome's extension card.
+
+This is an unpacked development build, not a Chrome Web Store release. Chrome Android does not support this extension; the BuyAm website remains mobile friendly. Edge compatibility has not been tested.
+
+## Preview without installation
+
+`npm run preview:extension` serves `http://127.0.0.1:3180` with an explicitly labelled illustrative store fixture. It runs the same UI and extraction modules as the extension, with an isolated local preview-cart adapter. Its Continue action navigates to BuyAm in the same tab; installed Chrome uses `chrome.tabs.create` to open a new tab. The preview does not claim actual browser extension permissions or actual store compatibility.
+
+## Access and data boundaries
+
+The manifest requests **storage** only, with declarative content scripts scoped to Amazon.com and eBay.com. No all-sites matching, cookie permissions, browser history, remote executable code, third-party analytics, external messaging bridge or exposed auth tokens. Text from the store is inserted with DOM text/attribute setters, not raw HTML. Images are restricted to known Amazon/eBay image hosts. The extension never presses the store's checkout controls.
+
+Listing fields remain untrusted previews. Server quotation rules determine the payable amount; adding an item cannot trigger a purchase. The generated package contains no `.env` files or provider keys. Browser-local cart data is not account-synced. The cart is retained after handoff so failed login/navigation does not erase it; clear it explicitly once no longer needed. Opening the same handoff again and confirming it adds its quantities again; there is no automatic quote/order or charge.
+
+## Evidence —17October2026
+
+- 82 unit tests pass, including URL/domain/image boundaries, cart limits, variant deduplication, fragment handoff, application validation/merge, and serialized worker operations with5 simultaneous adds and mocked Chrome storage/tabs.
+- 8 real-browser DOM fixture checks pass: Amazon title/price/options, normalized package measurements, ambiguous-price rejection, unknown-weight preservation, eBay price/options, main price precedence and no mixing product weight with package dimensions.
+- Browser walkthrough passed: add2 units, reopen after refresh, transfer to BuyAm, refresh transfer confirmation, confirm items, open delivery with correctUSD258 subtotal. Changing a selected colour required renewed confirmation; separate colour lines stayed separate and removing one preserved the other.
+- Typecheck and Next production build pass. Generated content script syntax checked.
+- Desktop1280 panel/cart screenshots are in `.impeccable/review/extension-panel-desktop.jpg` and `extension-cart-desktop.jpg`. No new mobile or installed-Chrome certification.
+
+## Remaining before distribution
+
+- Load the unpacked extension in actual Chrome and verify Amazon/eBay page variants, images, seller/condition, availability, selected-option widgets, currency conversion, rerenders and navigation. Retailer layouts change; selector coverage is not guaranteed. Use Read page again/manual fields and staff review for gaps.
+- Test toolbar popup, settings, permissions, restart persistence and cross-tab updates in Chrome. Worker behavior is covered by mocks, not an installed-browser run.
+- Add release icons/screenshots, versioning, privacy disclosure, hosted BuyAm origin and Chrome Web Store listing/review. No listing has been published.
+- No shipping estimate appears until authoritative admin rates and reliable package inputs are available. Real merchant payments, reconciliation and refunds remain separate unfinished launch work.

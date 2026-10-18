@@ -1,0 +1,8 @@
+Use case: product-mockup
+Asset type: wide photographic product backdrop for BuyAm, a dark shopping web app.
+Primary request: Create a premium, photorealistic still life of everyday desirable shopping products, photographed as a coherent studio arrangement: matte black over-ear headphones, a cream and forest-green running shoe, a silver mirrorless camera, a compact brushed-aluminum speaker and a small rust-colored leather shoulder bag. Generic products, no identifiable brands.
+Scene/backdrop: deep charcoal studio with individual low rectangular charcoal plinths arranged at staggered depths across a wide landscape composition. Products fill most of the upper two thirds; lower edge fades naturally into an unlit charcoal floor through lighting, not a graphic overlay. No cards, frames or UI.
+Composition/framing: landscape 3:2 or wider, straight-on with a slight elevated angle. Large beautifully detailed objects, cropped lightly at the far edges. Clear product silhouettes. Keep the central lower third quiet and dark for a real website form that will be overlaid later in code.
+Lighting/mood: sophisticated softbox key light, restrained mint-tinted rim light, realistic contact shadows, crisp premium materials, visible textures, rich contrast without crushed black objects. A real commercial studio photograph, not plastic AI toy styling.
+Text: none.
+Constraints: no logos, no watermarks, no letters, no typography, no buttons, no UI, no collage borders, no people, no floating or levitating products, no fake reflections, no neon glow or particle effects.

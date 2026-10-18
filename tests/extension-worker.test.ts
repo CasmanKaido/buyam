@@ -1,0 +1,22 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import vm from 'node:vm';
+import {webcrypto} from 'node:crypto';
+import {addToCart,cleanCart,appOrigin,handoffURL} from '../extension/src/core.mjs';
+test('extension worker serializes simultaneous tabs, persists cart and opens only a validated handoff',async()=>{
+ const state:Record<string,any>={},opened:string[]=[];let listener:any;
+ const chrome={runtime:{id:'test-extension',getURL:(x:string)=>`chrome-extension://test/${x}`,onMessage:{addListener:(fn:any)=>listener=fn}},storage:{local:{get:async()=>structuredClone(state),set:async(value:any)=>{await new Promise(resolve=>setTimeout(resolve,2));Object.assign(state,structuredClone(value));}}},action:{setBadgeText:async()=>{},setBadgeBackgroundColor:async()=>{}},tabs:{create:async({url}:{url:string})=>opened.push(url)}};
+ const code=(await readFile(new URL('../extension/src/background.mjs',import.meta.url),'utf8')).replace(/^import .*;\n/,'');
+ vm.runInNewContext(code,{chrome,crypto:webcrypto,addToCart,cleanCart,appOrigin,handoffURL,fetch:async()=>({json:async()=>({origin:'http://127.0.0.1:3100'})})});
+ const send=(message:any,sender:any={id:'test-extension',tab:{id:1}})=>new Promise<any>(resolve=>listener(message,sender,resolve));
+ const item={url:'https://www.amazon.com/dp/B09XS7JWHH',product:'Headphones',quantity:1,variation:'Black',unit_price_minor:12900,currency:'USD'};
+ const responses=await Promise.all(Array.from({length:5},()=>send({type:'add',item})));
+ assert.ok(responses.every(x=>x.ok));const saved=await send({type:'get'});assert.equal(saved.items.length,1);assert.equal(saved.items[0].quantity,5);
+ assert.equal((await send({type:'quantity',id:saved.items[0].id,quantity:101})).ok,false);
+ assert.equal((await send({type:'origin',origin:'https://evil.test'})).ok,false);
+ assert.equal((await send({type:'origin',origin:'javascript:alert(1)'},{id:'test-extension'})).ok,false);
+ assert.equal((await send({type:'checkout'})).ok,true);assert.equal(new URL(opened[0]).origin,'http://127.0.0.1:3100');assert.equal(new URL(opened[0]).search,'');
+ assert.equal((await send({type:'remove',id:saved.items[0].id})).items.length,0);
+ assert.equal((await send({type:'checkout'})).ok,false);assert.equal(opened.length,1);
+});
