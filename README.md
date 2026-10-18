@@ -18,6 +18,7 @@ A Next.js/TypeScript foundation for assisted US shopping and delivery to Nigeria
 - Staff can explicitly apply current owner fees and FX to a verified product total, then confirm package measurements and charges before approval. [Staff pricing preparation](docs/STAFF_QUOTE_PRICING.md).
 - Approval updates visible to the customer; optional Resend email containing a separate secure continuation token.
 - Persistent email outbox; unsuccessful sends remain pending for operational recovery. No scheduled retry worker yet.
+- Owner-only `/admin/email-status`: read-only notification status, attempts, filters, pagination and review guidance. Recipients, bodies and private links stay hidden; delivery remains paused.
 - Server-validated acceptance; payment is deliberately unavailable.
 
 ## Local demo

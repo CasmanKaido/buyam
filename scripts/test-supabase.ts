@@ -134,10 +134,30 @@ try {
   stage = 'creating temporary owner';
   const owner=await makeUser('owner');ownerId=owner.id;
   assert.equal((await service.from('staff_roles').insert({user_id:owner.id,role:'owner'})).error,null);
+
   settingsSnapshot=(await service.from('workflow_settings').select('*').eq('id',true).single()).data;
   assert.ok(settingsSnapshot);
   const post=async(path:string,accessToken:string,body:unknown,headers:Record<string,string>={})=>api(path,accessToken,{method:'POST',body:JSON.stringify(body),headers});
   const json=async(response:Response)=>{const data=await response.json();assert.ok(response.ok,`Workflow request failed (HTTP ${response.status}): ${data.error??'unknown'}`);return data};
+  stage='owner email status and private pagination';
+  assert.equal((await api('/api/v1/admin/email-status')).status,401);
+  assert.equal((await api('/api/v1/admin/email-status',a.token)).status,403);
+  assert.equal((await api('/api/v1/admin/email-status',staff.token)).status,403);
+  const failedEmails=Array.from({length:28},(_,index)=>({quote_id:q.id,recipient:'status-fixture@example.test',subject:marker,body:'Synthetic private message. Never deliver.',event_key:`${marker}/status/${index}`,quote_revision:1,status:'failed',last_result:'legacy_review_required',created_at:new Date(Date.now()-index*1000).toISOString()}));
+  assert.equal((await service.from('email_outbox').insert(failedEmails)).error,null);
+  const statusPath=`/api/v1/admin/email-status?quote=${q.id}&status=failed`;
+  const statusPage=await json(await api(statusPath,owner.token));
+  assert.equal(statusPage.total,28);assert.equal(statusPage.rows.length,25);assert.equal(statusPage.pages,2);
+  for(const row of statusPage.rows)assert.deepEqual(Object.keys(row).sort(),['id','quote_id','quote_revision','status','attempts','next_attempt_at','lease_until','last_result','created_at','sent_at'].sort());
+  assert.doesNotMatch(JSON.stringify(statusPage),/status-fixture|Synthetic private|recipient|lease_token|subject|body|sender/);
+  const olderEmails=await json(await api(statusPath+'&page=999',owner.token));assert.equal(olderEmails.page,2);assert.equal(olderEmails.rows.length,3);assert.ok(olderEmails.rows.every((row:any)=>!statusPage.rows.some((seen:any)=>seen.id===row.id)));
+  assert.equal((await json(await api(`/api/v1/admin/email-status?quote=${q.id}&status=sent`,owner.token))).total,0);
+  assert.equal((await api('/api/v1/admin/email-status?quote=not-a-uuid',owner.token)).status,400);
+  assert.equal((await api('/api/v1/admin/email-status?status=unknown',owner.token)).status,400);
+  assert.equal((await service.from('email_outbox').select('id').eq('quote_id',q.id).eq('status','failed').eq('attempts',0)).data?.length,28);
+  assert.ok((await a.client.from('email_outbox').select('id')).error,'Direct customer table reads remain denied');
+  console.log('PASS Owner-only email status filters, stable older pages, private projection and read-only unchanged jobs. No message sent.');
+
   const rules={expectedVersion:settingsSnapshot.shipping?.version??0,rate_usd:10,method:'higher',divisor:5000,increment_kg:0.5};
   assert.equal((await post('/api/v1/admin/shipping',staff.token,rules)).status,403,'Operations staff cannot change owner rates');
   assert.equal((await post('/api/v1/admin/review-settings',a.token,{expectedVersion:0,minutes:4})).status,403);

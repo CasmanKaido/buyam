@@ -17,7 +17,8 @@ export function DashboardNavigation({role,owner=false}:{owner?:boolean;role:'cus
    {href:'/admin/orders',label:'Orders & delivery',icon:'package' as const,active:path==='/admin/orders'},
    {href:'/admin?view=rates',label:'Rates & timing',icon:'settings' as const,active:path==='/admin'&&view==='rates'},
    ...(owner?[{href:'/admin/overview?view=costs',label:'Cost review',icon:'chart' as const,active:path==='/admin/overview'&&view!=='activity'&&(view==='costs'||query.has('costs'))},
-   {href:'/admin/overview?view=activity',label:'Staff activity',icon:'clock' as const,active:path==='/admin/overview'&&view==='activity'}]:[]),
+   {href:'/admin/overview?view=activity',label:'Staff activity',icon:'clock' as const,active:path==='/admin/overview'&&view==='activity'},
+   {href:'/admin/email-status',label:'Email status',icon:'bell' as const,active:path==='/admin/email-status'}]:[]),
  ];
  return <nav className="dashboard-navigation" aria-label={role==='staff'?'Staff workspaces':'Your shopping sections'}>{(role==='staff'?staff:customer).map(item=><a key={item.href} href={item.href} aria-current={item.active?'page':undefined}><Icon name={item.icon}/><span>{item.label}</span></a>)}</nav>;
 }

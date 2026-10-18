@@ -418,3 +418,12 @@ The quotation editor can explicitly apply enabled owner allowances, exact servic
 - [x] Live Supabase preview permissions, stale-version rejection, pause, exact fees and unchanged issued quotes passed alongside the full shopping/test-fulfilment journey. Disposable records were removed; independent counts confirmed zero import jobs, packages, package events and pricing rules.
 - [x] Browser desktop/mobile preparation, changed-product fee recovery, paused-rule entry preservation, confirmation reset and successful approval to the customer’s saved NGN total passed in a disposable fixture.
 - [x] Scoped Impeccable review: ship, no required fixes. Documenter recorded surface evidence and preserved incumbent system files; pre-existing design-token metadata drift was left outside this milestone.
+
+## Owner email visibility —18October2026
+
+Owners can inspect quotation email statuses at `/admin/email-status`, with exact quote-ID/status filtering, full-record counts,25-row pagination and safe quotation links. Read-only summaries distinguish provider acceptance from inbox delivery, stopped/uncertain delivery and expired worker leases. Recipients, message bodies, sender details and lease tokens remain private; direct public/staff access is still denied. The screen does not send, retry or enable delivery. Verified sender/domain, scheduled worker, real inbox/bounce checks, manual recovery actions and order milestone emails remain separate work. See [email operation and limits](EMAIL_OUTBOX.md).
+
+- [x]136 unit tests, production build/typecheck, protected API and complete isolated demo shopping regression passed.
+- [x] Live Supabase owner-only authorization, private projection, filtering before pagination, older-page clamping and unchanged job records passed using disposable failed jobs that cannot be claimed for delivery.
+- [x] Browser desktop/mobile failed rows, empty filter, invalid-ID recovery, pagination and quotation navigation passed in a disposable copy; fixture removed. Fresh scoped Impeccable review: ship, no required fixes; documenter preserved the incumbent system and recorded evidence.
+- [x] Full live multi-account regression and cleanup passed. Independent counts confirmed zero synthetic status jobs, quotations and Auth users; no email was sent.
