@@ -404,3 +404,7 @@ Owner pricing supports an opt-in daily USD/NGN reference plus an explicit fixed 
 ## Priority decision — 18 October 2026
 
 Finish BuyAm's existing product first. The potential standalone delivered-price quotation API is recorded in [FUTURE_API_SERVICE.md](FUTURE_API_SERVICE.md) and explicitly deferred by the user. Do not expand the current build into API monetisation, business tenancy or subscription billing.
+
+## Recoverable product lookups — 18 October 2026
+
+Optional private product jobs now support idempotent submission, customer-scoped reads, bounded leased worker recovery and refresh-safe website confirmation. Reopening results preserves the original listing-price lifetime; blocked pages retain manual fallback. Both migrations are applied. 129 unit tests, build/typecheck, API regression, full demo, scoped rollback SQL and live multi-account checks passed. Desktop/mobile review: ship. No worker/scheduler is installed or background flag enabled; current synchronous reads continue until supervised deployment. See [operation and evidence](PRODUCT_LOOKUP_JOBS.md).

@@ -1,4 +1,5 @@
-import {createPriceReceipt} from '../lib/price-receipt.ts';
+import {createPriceReceipt,verifyPriceReceipt} from '../lib/price-receipt.ts';
+import {runImportJob} from '../lib/import-jobs.ts';
 import { AssertionError } from 'node:assert';
 const fixtureDelivery={recipient_name:'Test Recipient',phone:'08012345678',state:'Lagos',city:'Ikeja',address_line:'14 Synthetic Example Street',country:'NG'};
 import { cp, mkdtemp, rm, symlink } from 'node:fs/promises';
@@ -42,7 +43,7 @@ await cp('public',join(fixture,'public'),{recursive:true});
 await symlink(join(process.cwd(),'node_modules'),join(fixture,'node_modules'),'dir');
 const app = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start', '--hostname', '127.0.0.1', '--port', String(port)], {
   cwd:fixture,
-  env: { ...process.env, APP_ORIGIN: origin, RESEND_API_KEY: '', EMAIL_FROM: '' },
+  env: { ...process.env, APP_ORIGIN: origin, RESEND_API_KEY: '', EMAIL_FROM: '',PRODUCT_IMPORT_JOBS_ENABLED:'true' },
   stdio: ['ignore', 'pipe', 'pipe'],
 });
 // Drain output without logging potentially sensitive URLs or provider details.
@@ -135,7 +136,7 @@ try {
   assert.equal((await service.from('staff_roles').insert({user_id:owner.id,role:'owner'})).error,null);
   settingsSnapshot=(await service.from('workflow_settings').select('*').eq('id',true).single()).data;
   assert.ok(settingsSnapshot);
-  const post=async(path:string,accessToken:string,body:unknown)=>api(path,accessToken,{method:'POST',body:JSON.stringify(body)});
+  const post=async(path:string,accessToken:string,body:unknown,headers:Record<string,string>={})=>api(path,accessToken,{method:'POST',body:JSON.stringify(body),headers});
   const json=async(response:Response)=>{const data=await response.json();assert.ok(response.ok,`Workflow request failed (HTTP ${response.status}): ${data.error??'unknown'}`);return data};
   const rules={expectedVersion:settingsSnapshot.shipping?.version??0,rate_usd:10,method:'higher',divisor:5000,increment_kg:0.5};
   assert.equal((await post('/api/v1/admin/shipping',staff.token,rules)).status,403,'Operations staff cannot change owner rates');
@@ -224,6 +225,26 @@ try {
   pricing=await json(await post('/api/v1/admin/pricing',owner.token,{...estimateRules,fx_mode:'automatic',fx_markup:5,enabled:false,expectedVersion:pricing.version}));pricingChangedVersion=pricing.version;
   assert.equal((await json(await post('/api/v1/products/estimate',b.token,{items:[estimateItem]}))).status,'review_required');
   console.log('PASS Automatic live USD/NGN reference plus owner addition, server-owned feed snapshot, attributed estimate, invalid addition and pause.');
+  stage='durable customer-scoped product lookups';
+  const lookupRequest=randomUUID(),lookupURL='https://www.amazon.com/dp/B0BUYAM001';
+  const lookups=await Promise.all([1,2].map(()=>post('/api/v1/products/import-jobs',b.token,{url:lookupURL},{'Idempotency-Key':lookupRequest})));
+  // post helper may add its own headers only for quotes; lookup keys remain caller-owned.
+  const lookupRows=await Promise.all(lookups.map(json));assert.equal(lookupRows[0].id,lookupRows[1].id);const lookupId=lookupRows[0].id;
+  assert.equal((await api('/api/v1/products/import-jobs?id='+lookupId,a.token)).status,404);
+  assert.equal((await post('/api/v1/products/import-jobs',b.token,{url:'https://www.amazon.com/dp/B0OTHER001'},{'Idempotency-Key':lookupRequest})).status,409);
+  assert.ok((await b.client.from('product_import_jobs').select('*')).error);
+  const staleRead=new Date(Date.now()-20*60000).toISOString();let paidAttempts=0;
+  await runImportJob({
+    async claim(){const {data,error}=await service.rpc('claim_product_import',{only_customer:b.id});assert.equal(error,null);return data},
+    async settle(job,product){const {data,error}=await service.rpc('settle_product_import',{job_id:job.id,claim_token:job.lease_token,product});assert.equal(error,null);return data},
+    async allowProvider(){paidAttempts++;return false},
+  },async()=>({url:lookupURL,store:'Amazon.com',title:'Synthetic saved import',variation:'Black',image:null,unit_price_minor:1000,currency:'USD',availability:null,retrieved_at:staleRead,source:'page'}));
+  const reopened=await json(await api('/api/v1/products/import-jobs?id='+lookupId,b.token));
+  assert.equal(reopened.status,'ready');assert.equal(reopened.result.retrieved_at,staleRead);assert.equal(paidAttempts,0);
+  assert.doesNotMatch(JSON.stringify(reopened),/lease_token|customer_id|result_code|request_id/);
+  assert.equal(verifyPriceReceipt(reopened.result.price_receipt,{url:lookupURL,variation:'Black',unit_price_minor:1000,currency:'USD'},b.id,secret!),null);
+  const replayedLookup=await json(await post('/api/v1/products/import-jobs',b.token,{url:lookupURL},{'Idempotency-Key':lookupRequest}));assert.equal(replayedLookup.id,lookupId);
+  console.log('PASS Durable lookup idempotency, customer isolation, scoped worker, private leases and unchanged original price-read expiry. No store/provider call.');
 
   stage = 'concurrent cart acceptances';
   const accepted=await Promise.all([post('/api/v1/accept',a.token,{id:cart.id,revision:1}),post('/api/v1/accept',secondSession.token,{id:cart.id,revision:1})]);

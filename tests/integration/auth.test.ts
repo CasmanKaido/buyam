@@ -131,6 +131,8 @@ test('API authentication, ownership, staff authorization and capability regressi
     assert.equal((await api('/api/v1/admin/review-settings',undefined,{method:'POST',body:'{}'})).status,401);
     assert.equal((await api('/api/v1/admin/pricing')).status,401);
     assert.equal((await api('/api/v1/admin/exchange-rate')).status,401);
+    assert.equal((await api('/api/v1/products/import-jobs')).status,401);
+    assert.equal((await api('/api/v1/products/import-jobs',undefined,{method:'POST',body:'{}'})).status,401);
     assert.equal((await api('/api/v1/admin/exchange-rate','customer')).status,403);
     assert.equal((await api('/api/v1/admin/pricing','customer')).status,403);
     assert.equal((await api('/api/v1/admin/pricing','staff',{method:'POST',body:'{}'})).status,403);

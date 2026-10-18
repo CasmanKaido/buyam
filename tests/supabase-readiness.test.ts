@@ -32,7 +32,7 @@ test('connection checks use zero-row reads and report auth/schema status without
     return Response.json({ private: 'must-not-be-displayed' });
   };
   const result = await checkSupabase(settings, transport);
-  assert.equal(result.ready, true); assert.equal(paths.length, 12);
+  assert.equal(result.ready, true); assert.equal(paths.length, 13);
   assert.ok(paths.some(url=>url.pathname==='/rest/v1/product_packages'&&url.searchParams.get('select')==='key,version,expires_at,active'));
   assert.ok(!JSON.stringify(result).includes('must-not-be-displayed'));
   assert.ok(!JSON.stringify(result).includes(settings.SUPABASE_SERVICE_ROLE_KEY));

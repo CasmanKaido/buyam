@@ -5,7 +5,7 @@ import {tmpdir} from 'node:os';import {join} from 'node:path';import {once} from
 // Local-only browser fixture. The isolated route delays the first creation response after
 // the actual app commits it. Reloading then exercises the real recovery hook.
 if(!process.stdin.isTTY)throw new Error('Run this preview in an interactive terminal.');
-const estimateReview=process.argv.includes('--estimates'),packageReview=process.argv.includes('--packages')||estimateReview,pageReview=process.argv.includes('--pages'),linkReview=process.argv.includes('--links')||pageReview||packageReview;
+const lookupReview=process.argv.includes('--lookups'),estimateReview=process.argv.includes('--estimates'),packageReview=process.argv.includes('--packages')||estimateReview,pageReview=process.argv.includes('--pages'),linkReview=process.argv.includes('--links')||pageReview||packageReview||lookupReview;
 const directory=await mkdtemp(join(tmpdir(),'buyam-submission-preview-')),fixture=join(directory,'app'),file=join(directory,'demo.json');await mkdir(fixture);
 let app:ReturnType<typeof spawn>|undefined;
 const portProbe=createServer();portProbe.listen(0,'127.0.0.1');await once(portProbe,'listening');const backendPort=(portProbe.address() as {port:number}).port;await new Promise<void>(resolve=>portProbe.close(()=>resolve()));
@@ -13,6 +13,17 @@ const portProbe=createServer();portProbe.listen(0,'127.0.0.1');await once(portPr
 try{
  for(const path of ['app','lib','public','proxy.ts','package.json','tsconfig.json','next-env.d.ts'])await cp(path,join(fixture,path),{recursive:true});
  await symlink(join(process.cwd(),'node_modules'),join(fixture,'node_modules'),'dir');
+ if(lookupReview){
+  await writeFile(join(fixture,'next.config.mjs'),'export default {devIndicators:false};\n');
+  const jobsFile=join(directory,'lookup-jobs.json');await writeFile(jobsFile,'[]');
+  await writeFile(join(fixture,'app/api/v1/products/import-jobs/route.ts'),`
+import {randomUUID} from 'node:crypto';import {readFileSync,writeFileSync} from 'node:fs';
+import {createPriceReceipt} from '../../../../../lib/price-receipt';import {receiptKey} from '../../../../../lib/cart-estimate';import {demoCustomer} from '../../../../../lib/demo-config';
+const file=${JSON.stringify(jobsFile)};const read=()=>JSON.parse(readFileSync(file,'utf8'));const save=(rows:any[])=>writeFileSync(file,JSON.stringify(rows));
+export async function POST(req:Request){const input=await req.json(),key=req.headers.get('Idempotency-Key'),rows=read();let job=rows.find((row:any)=>row.key===key);if(!job){job={id:randomUUID(),key,url:input.url,created:Date.now(),result:null};rows.push(job);save(rows)}return Response.json({id:job.id},{status:202})}
+export async function GET(req:Request){const rows=read(),job=rows.find((row:any)=>row.id===new URL(req.url).searchParams.get('id'));if(!job)return Response.json({error:'Lookup not found'},{status:404});const elapsed=Date.now()-job.created,slow=job.url.endsWith('003'),status=slow||elapsed<15000?'queued':elapsed<35000?'running':'ready';if(status==='ready'&&!job.result){const product={url:job.url,store:'Amazon.com',title:'Synthetic saved lookup fan',variation:'Black · Standard unit',unit_price_minor:1000,currency:'USD',image:null,availability:'InStock',retrieved_at:new Date().toISOString(),source:'page'};job.result={...product,price_receipt:createPriceReceipt(product,demoCustomer.id,receiptKey())};save(rows)}return Response.json({id:job.id,url:job.url,status,result:job.result},{headers:{'Cache-Control':'no-store'}})}
+`);
+ }
  const origin=`http://127.0.0.1:${backendPort}`;
  const route=join(fixture,'app/api/v1/quotes/route.ts');
  const source=await readFile(route,'utf8');
@@ -38,7 +49,8 @@ try{
   const result=await fetch(origin+'/api/v1/quotes',{method:'POST',headers:{'Content-Type':'application/json','Idempotency-Key':randomUUID()},body:JSON.stringify({product:'QA shared quote links',url:'https://www.amazon.com/dp/BUYAMTEST',quantity:1,variation:'Black',delivery:{recipient_name:'Test Recipient',phone:'08012345678',state:'Lagos',city:'Ikeja',address_line:'14 Synthetic Example Street',country:'NG'}})});
   if(!result.ok)throw new Error('Link fixture creation failed');const quote=await result.json();
   if(pageReview){const data=JSON.parse(await readFile(file,'utf8')),template=data.quotes.find((row:any)=>row.id===quote.id);for(let n=0;n<127;n++)data.quotes.push({...template,id:randomUUID(),product:n===0?'QA oldest searchable needle':'QA archive request '+n,created_at:new Date(Date.UTC(2000,0,1)+n*1000).toISOString()});await writeFile(file,JSON.stringify(data));console.log(`Record page fixture: ${origin}/account?view=quotes&page=999 and ${origin}/admin. Press Enter after review to clean up.`);}
-if(!pageReview)console.log(`Quote link fixture: ${origin}/quote/${quote.id}. Press Enter after review to verify and clean up.`);
+if(lookupReview)console.log(`Lookup recovery fixture: ${origin}/. B0BUYAM001 queues/reads for35 seconds; B0BUYAM003 stays queued to test interruption. No store/provider calls. Press Enter after review.`);
+else if(!pageReview)console.log(`Quote link fixture: ${origin}/quote/${quote.id}. Press Enter after review to verify and clean up.`);
  }else console.log(`Browser recovery fixture: ${origin}. Use a sample cart and synthetic contacts; press Enter to verify and clean up.`);
  await new Promise<void>((resolve,reject)=>{const finish=(error?:Error)=>{clearTimeout(timeout);process.stdin.pause();process.stdin.off('data',done);process.off('SIGTERM',stop);process.off('SIGINT',stop);error?reject(error):resolve();};const done=()=>finish(),stop=()=>finish(new Error('Preview interrupted'));const timeout=setTimeout(()=>finish(new Error('Preview timed out')),600000);process.stdin.resume();process.stdin.once('data',done);process.once('SIGTERM',stop);process.once('SIGINT',stop);});
  const data=JSON.parse(await readFile(file,'utf8'));const records=data.quote_submissions??[];

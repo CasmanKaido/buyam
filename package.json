@@ -17,6 +17,7 @@
     "preview:extension": "node scripts/preview-extension.mjs",
     "preview:recovery": "node --experimental-strip-types scripts/preview-submission-recovery.ts",
     "mail:deliver": "node --env-file-if-exists=.env.local --experimental-strip-types scripts/deliver-mail.ts",
+    "imports:work": "node --env-file-if-exists=.env.local --experimental-strip-types scripts/process-imports.ts",
     "test:imports:live": "node --env-file=.env.local --experimental-strip-types scripts/test-product-import-live.ts"
   },
   "dependencies": {

@@ -37,6 +37,7 @@ export async function checkSupabase(env: Environment, transport: typeof fetch = 
     { name: 'Staff roles schema', path: '/rest/v1/staff_roles?select=user_id,role&limit=0', key: serviceKey, detail: 'Staff role table is available.' },
     { name: 'Approval audit schema', path: '/rest/v1/audit_events?select=id,quote_id,actor_id,action&limit=0', key: serviceKey, detail: 'Audit table is available.' },
     { name: 'Estimate pricing schema', path: '/rest/v1/estimate_pricing?select=version&limit=0', key: serviceKey, detail: 'Private owner estimate pricing is available.' },
+    { name: 'Product lookup jobs schema', path: '/rest/v1/product_import_jobs?select=id,status,expires_at&limit=0', key: serviceKey, detail: 'Private recoverable product lookups are available.' },
     { name: 'Reusable package schema', path: '/rest/v1/product_packages?select=key,version,expires_at,active&limit=0', key: serviceKey, detail: 'Private reusable package records are available.' },
     { name: 'Email outbox schema', path: '/rest/v1/email_outbox?select=id,quote_id,sent_at,event_key,status,attempts,lease_until&limit=0', key: serviceKey, detail: 'Durable email queue and retry columns are available.' },
   ];
