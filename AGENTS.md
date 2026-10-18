@@ -10,4 +10,4 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## Git checkpoints
 
-The user requested ongoing commits on 18 October 2026. Commit completed, verified milestones with clear messages. Exclude credentials, local demo records, generated builds and browser review captures. Preserve unrelated changes; never discard work to make a commit. Remote pushes remain a separate action unless the user requests or authorizes them.
+The user requested ongoing commits on 18 October 2026 and explicitly instructed "always push". Commit completed, verified milestones with clear messages, then push them to the configured remote without asking again. Exclude credentials, local demo records, generated builds and browser review captures. Preserve unrelated changes; never discard work to make a commit. Do not force-push or overwrite remote history.
