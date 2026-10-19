@@ -45,8 +45,8 @@ Listing fields remain untrusted previews. Server quotation rules determine the p
 
 ## Remaining before distribution
 
-- Load the unpacked extension in actual Chrome and verify Amazon/eBay page variants, images, seller/condition, availability, selected-option widgets, currency conversion, rerenders and navigation. Retailer layouts change; selector coverage is not guaranteed. Use Read page again/manual fields and staff review for gaps.
-- Test toolbar popup, settings, permissions, restart persistence and cross-tab updates in Chrome. Worker behavior is covered by mocks, not an installed-browser run.
+- Expand installed Chrome coverage beyond the Amazon example below: eBay, additional variants, images, seller/condition, availability, rerenders and navigation. Retailer layouts change; selector coverage is not guaranteed. Use Read page again/manual fields and staff review for gaps.
+- Finish settings, browser restart persistence, simultaneous cross-tab updates and website transfer confirmation checks in an isolated Chrome test window. The toolbar/shared cart has been checked as recorded below; concurrent worker behavior remains covered by mocks.
 - Add release icons/screenshots, versioning, privacy disclosure, hosted BuyAm origin and Chrome Web Store listing/review. No listing has been published.
 - No shipping estimate appears until authoritative admin rates and reliable package inputs are available. Real merchant payments, reconciliation and refunds remain separate unfinished launch work.
 
@@ -61,3 +61,13 @@ Verification:140 units passed; all8 extension selection/cart/worker/handoff test
 `BUYAM_EXTENSION_PREVIEW_PORT=0 npm run preview:extension` allocates a fresh local port and isolated preview-cart origin. The existing3180 preview/cart was left untouched. No provider, database, purchase or payment call was involved.
 
 Native Chrome inspection found no installed BuyAm extension and Developer mode off. Those settings were left unchanged. The generated development package is ready in `extension/unpacked`; installation/site-access approval and actual Amazon/eBay, toolbar/settings, restart/cross-tab checks remain pending. GitHub hosted CI remains blocked by the owner-confirmed billing/spending error recorded in `CI_STATUS.md`.
+
+## Installed Chrome acceptance —19October2026
+
+After explicit user approval, Developer mode was enabled and BuyAm0.1.0 loaded from `extension/unpacked` (ID `hogccfkmjpdckbihbgkjicdhjlfcpbhg`). The enabled extension remains installed for testing. Reloading the extension card displayed Chrome's Reloaded confirmation.
+
+On Amazon listing `https://www.amazon.com/dp/B09XS7JWHH?th=1`, the injected panel identified Sony WH-1000XM5 headphones. Inspection of the actual modern option widget confirmed its `aria-label="Selected Color is Black. Tap to collapse."`; extraction now supports that explicit selected-option label alongside the older markup. After reload, the panel populated `Color: Black`. Amazon displayed a converted NGN price, which correctly remained Price to confirm rather than being treated as USD.
+
+Adding one item opened BuyAm's own cart with the correct title, colour and unknown price. The Chrome toolbar popup showed Cart(1), and Review cart displayed the same stored item. Continue on BuyAm opened the configured local `/extension` URL with the item fragment. Website confirmation/merge was not verified, and no quotation, retailer checkout or payment was submitted. The one test item remains in extension storage.
+
+Further native Chrome inspection was stopped by automatic approval review because the shared browser window contains unrelated private tabs. Use an isolated test window for the remaining checks; do not count these partial checks as full installed-browser acceptance. Local verification passed140 unit tests, typecheck, extension bundle build/syntax and14 browser DOM fixtures, including the modern selected label and placeholder rejection. No visual styling changed.

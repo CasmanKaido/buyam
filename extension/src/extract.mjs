@@ -62,6 +62,13 @@ export function pageProduct(doc, href) {
       const selected = node.querySelector('.selection')?.textContent?.trim() || node.querySelector('select option:checked')?.textContent?.trim();
       if (label && selected && !/select|choose/i.test(selected)) variants.push(`${label.replace(/:$/,'')}: ${selected}`);
     }
+    // Modern Amazon twister widgets expose the chosen option in an explicit
+    // accessibility label rather than the older .selection element.
+    for(const node of doc.querySelectorAll('[aria-label^="Selected "]')){
+      const label=(node.getAttribute('aria-label')||'').replace(/\s+/g,' ').trim();
+      const selected=label.match(/^Selected ([^.!:]{1,80}) is (.{1,160}?)\. Tap to collapse\.$/i);
+      if(selected&&!/^(?:select|choose)\b/i.test(selected[2]))variants.push(`${selected[1]}: ${selected[2]}`);
+    }
   } else {
     for (const node of doc.querySelectorAll('.x-msku__select-box')) {
       const label=node.querySelector('label')?.textContent?.trim(), selected=node.querySelector('select option:checked')?.textContent?.trim();
