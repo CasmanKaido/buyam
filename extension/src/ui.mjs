@@ -1,4 +1,4 @@
-import {displayMoney} from './core.mjs';
+import {displayMoney,listingReviewChange} from './core.mjs';
 export function mountBuyAm({host,styles,fontURL,send,readProduct,popup=false}) {
   const root=host.attachShadow({mode:'open'});
   // Chrome does not consistently register @font-face rules inside a shadow tree.
@@ -48,21 +48,35 @@ export function mountBuyAm({host,styles,fontURL,send,readProduct,popup=false}) {
     const checkout=button('Continue on BuyAm',async()=>{const result=await act({type:'checkout'});if(result){message.textContent='Your cart opened on BuyAm. Confirm the items there to continue.';}},'primary');
     cartFoot.append(el('div',{class:'subtotal'},el('span',{text:'Item subtotal'}),el('strong',{text:displayMoney(subtotal,'USD')})),el('p',{text:'Shipping by kg and fees are confirmed in your quote. Nothing is purchased yet.'}),checkout,button('Keep shopping',()=>dialog.close(),'text'));
   }
-  function renderProduct(){
+  function renderProduct(draft=null){
+    message.textContent='';message.className='message';
     productBody.replaceChildren();
     if(popup){productBody.append(el('h1',{text:'Shop. Add. We deliver.'}),el('p',{text:'Open an Amazon or eBay product and use the BuyAm panel to add it.'}),button('Review cart',()=>openCart(),'primary'),button('Settings',()=>chrome.runtime.openOptionsPage(),'text'));return;}
     try{current=readProduct();}catch{current=null;}
     if(!current){productBody.append(el('p',{text:'Open an Amazon or eBay product to add it.'}));return;}
     productBody.append(el('p',{class:'intro',text:'Delivered to Nigeria'}));
     const form=el('form');
-    const title=el('input',{id:'buyam-product',value:current.product,required:'',maxlength:300});
-    const options=el('input',{id:'buyam-options',value:current.variation,maxlength:500,placeholder:'Size, colour, seller, condition'});
-    const quantity=el('input',{id:'buyam-quantity',type:'number',value:1,min:1,max:100,required:''});
+    const title=el('input',{id:'buyam-product',value:draft?.product??current.product,required:'',maxlength:300});
+    const options=el('input',{id:'buyam-options',value:draft?.variation??current.variation,maxlength:500,placeholder:'Size, colour, seller, condition'});
+    const quantity=el('input',{id:'buyam-quantity',type:'number',value:draft?.quantity??1,min:1,max:100,required:''});
     const price=el('p',{class:'price',text:displayMoney(current.unit_price_minor,current.currency)});
     const update=button('Read page again',()=>renderProduct(),'text');
     const add=el('button',{type:'submit',class:'primary',text:'Add to BuyAm cart'});
     form.append(el('label',{for:'buyam-product',text:'Item'}),title,price,el('label',{for:'buyam-options',text:'Item options'}),options,el('div',{class:'add-row'},el('div',{},el('label',{for:'buyam-quantity',text:'Qty'}),quantity),add),el('p',{class:'fine',text:current.measurements?.weight_kg?`Listed ${current.measurements.basis} weight: ${current.measurements.weight_kg} kg · to confirm`:'Shipping weight confirmed during review.'}),update);
-    form.addEventListener('submit',async event=>{event.preventDefault();if(busy)return;const latest=readProduct();if(latest.url!==current.url){renderProduct();message.className='message error';message.textContent='The product changed. Check its details and add it again.';return;}const changed=latest.variation!==current.variation;if(changed){renderProduct();message.className='message error';message.textContent='The selected options changed. Check the refreshed item before adding.';return;}const result=await act({type:'add',item:{...latest,product:title.value,variation:options.value,quantity:Number(quantity.value)}});if(result){message.className='message';message.textContent='Added to your BuyAm cart.';openCart();}});
+    form.addEventListener('submit',async event=>{
+      event.preventDefault();if(busy)return;
+      let latest;try{latest=readProduct();}catch{message.className='message error';message.textContent='This page could not be read. Try Read page again before adding the item.';return;}
+      const changed=listingReviewChange(current,latest);
+      if(changed){
+        renderProduct(changed==='price'?{product:title.value,variation:options.value,quantity:quantity.value}:null);
+        message.className='message error';
+        message.textContent=changed==='product'?'The product changed. Check its details and add it again.':changed==='options'?'The selected options changed. Check the refreshed item before adding.':latest.unit_price_minor===null?'The listing price is now unavailable. Review the item before adding it for a staff quotation.':`The listing price changed to ${displayMoney(latest.unit_price_minor,latest.currency)}. Review it, then add the item again.`;
+        productBody.querySelector('button[type="submit"]')?.focus();
+        return;
+      }
+      const result=await act({type:'add',item:{...latest,product:title.value,variation:options.value,quantity:Number(quantity.value)}});
+      if(result){message.className='message';message.textContent='Added to your BuyAm cart.';openCart();}
+    });
     productBody.append(form);
   }
   renderProduct();void act({type:'get'});

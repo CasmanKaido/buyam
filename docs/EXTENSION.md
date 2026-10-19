@@ -49,3 +49,15 @@ Listing fields remain untrusted previews. Server quotation rules determine the p
 - Test toolbar popup, settings, permissions, restart persistence and cross-tab updates in Chrome. Worker behavior is covered by mocks, not an installed-browser run.
 - Add release icons/screenshots, versioning, privacy disclosure, hosted BuyAm origin and Chrome Web Store listing/review. No listing has been published.
 - No shipping estimate appears until authoritative admin rates and reliable package inputs are available. Real merchant payments, reconciliation and refunds remain separate unfinished launch work.
+
+## Listing review hardening —19October2026
+
+Add now compares the latest listing against the displayed product, selected options, price and currency. A price change (including a price becoming unavailable) refreshes the panel and requires another Add action; price-only refresh preserves edited name/options and quantity. Feedback names the new price and focuses the renewed Add control. A failed reread leaves the existing form/cart intact.
+
+Structured extraction examines bounded product candidates rather than trusting the first recommendation. Explicit listing/ASIN conflicts cannot be overridden by a matching name; duplicate matching products and ambiguous/aggregate offers remain unknown. A selected eBay option cannot borrow its parent/default price, and malformed/duplicate `var` parameters are rejected consistently with website intake. Visible main prices still take precedence, but malformed thousands grouping is withheld.
+
+Verification:140 units passed; all8 extension selection/cart/worker/handoff tests passed after the final changes. Extension bundle build/syntax, typecheck and Next production build passed.12 real-browser DOM fixtures passed. Browser walkthrough confirmed129→159 blocks Add with an empty cart, preserves edited inputs/quantity2, and a renewed Add saves a318USD subtotal; a later unavailable price leaves that cart unchanged. Desktop1280 and phone390 fixture review returned ship with no material fixes. Phone evidence certifies responsive component rendering only, not Chrome Android support.
+
+`BUYAM_EXTENSION_PREVIEW_PORT=0 npm run preview:extension` allocates a fresh local port and isolated preview-cart origin. The existing3180 preview/cart was left untouched. No provider, database, purchase or payment call was involved.
+
+Native Chrome inspection found no installed BuyAm extension and Developer mode off. Those settings were left unchanged. The generated development package is ready in `extension/unpacked`; installation/site-access approval and actual Amazon/eBay, toolbar/settings, restart/cross-tab checks remain pending. GitHub hosted CI remains blocked by the owner-confirmed billing/spending error recorded in `CI_STATUS.md`.

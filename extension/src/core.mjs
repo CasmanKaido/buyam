@@ -6,7 +6,9 @@ export function listingURL(value) {
   const ebay = /^(www\.)?ebay\.com$/.test(url.hostname);
   const id = amazon ? url.pathname.match(/\/(?:dp|gp\/product|gp\/aw\/d)\/([A-Z0-9]{10})(?:\/|$)/i)?.[1] : ebay ? url.pathname.match(/\/itm\/(?:[^/]+\/)?(\d{9,15})(?:\/|$)/)?.[1] : null;
   if (!id) throw new Error('Open a supported product page first.');
-  const variant = ebay && /^\d{1,20}$/.test(url.searchParams.get('var') || '') ? `?var=${url.searchParams.get('var')}` : '';
+  const variants=url.searchParams.getAll('var');
+  if(ebay&&variants.length&&(variants.length!==1||!/^\d{1,20}$/.test(variants[0])))throw new Error('Copy a valid link for the selected eBay option.');
+  const variant = ebay && variants.length ? `?var=${variants[0]}` : '';
   return amazon ? `https://www.amazon.com/dp/${id.toUpperCase()}` : `https://www.ebay.com/itm/${id}${variant}`;
 }
 export function safeImage(value) {
@@ -48,4 +50,12 @@ export function handoffURL(origin,items) {
 export function displayMoney(amount,currency) {
   if (amount === null || !currency) return 'Price to confirm';
   try { return new Intl.NumberFormat('en-US',{style:'currency',currency}).format(amount/100); } catch { return 'Price to confirm'; }
+}
+
+// Keep the Add action tied to the listing snapshot shown in the panel.
+export function listingReviewChange(previous,latest) {
+  if(latest.url!==previous.url)return 'product';
+  if(latest.variation!==previous.variation)return 'options';
+  if(latest.unit_price_minor!==previous.unit_price_minor||latest.currency!==previous.currency)return 'price';
+  return null;
 }

@@ -6,7 +6,7 @@ const item={id:'first',url:'https://www.amazon.com/dp/B09XS7JWHH?tag=tracking',p
 test('extension handles supported listings and strips tracking without losing eBay variation IDs',()=>{
  assert.equal(listingURL(item.url),'https://www.amazon.com/dp/B09XS7JWHH');
  assert.equal(listingURL('https://www.ebay.com/itm/product/123456789123?var=345678901234&campid=track'),'https://www.ebay.com/itm/123456789123?var=345678901234');
- for(const url of ['https://amazon.com.evil.test/dp/B09XS7JWHH','https://user:pass@www.amazon.com/dp/B09XS7JWHH','https://www.amazon.com:444/dp/B09XS7JWHH','http://www.amazon.com/dp/B09XS7JWHH','https://www.amazon.com/cart'])assert.throws(()=>listingURL(url));
+ for(const url of ['https://amazon.com.evil.test/dp/B09XS7JWHH','https://user:pass@www.amazon.com/dp/B09XS7JWHH','https://www.amazon.com:444/dp/B09XS7JWHH','http://www.amazon.com/dp/B09XS7JWHH','https://www.amazon.com/cart','https://www.ebay.com/itm/123456789123?var=bad','https://www.ebay.com/itm/123456789123?var=123&var=456'])assert.throws(()=>listingURL(url));
 });
 test('extension cart merges the exact variant only, enforces total limits and strips private fields',()=>{
  const first=addToCart([],{...item,token:'PRIVATE',address:'PRIVATE'},'id1');

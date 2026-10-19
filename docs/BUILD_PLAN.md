@@ -427,3 +427,11 @@ Owners can inspect quotation email statuses at `/admin/email-status`, with exact
 - [x] Live Supabase owner-only authorization, private projection, filtering before pagination, older-page clamping and unchanged job records passed using disposable failed jobs that cannot be claimed for delivery.
 - [x] Browser desktop/mobile failed rows, empty filter, invalid-ID recovery, pagination and quotation navigation passed in a disposable copy; fixture removed. Fresh scoped Impeccable review: ship, no required fixes; documenter preserved the incumbent system and recorded evidence.
 - [x] Full live multi-account regression and cleanup passed. Independent counts confirmed zero synthetic status jobs, quotations and Auth users; no email was sent.
+
+## Extension listing consistency —19October2026
+
+The extension now requires renewed review when listing price/currency changes before Add, preserves customer edits on a price-only refresh and leaves existing cart items unchanged on an interrupted Add. Structured data matches the requested listing/selected option and withholds conflicting, aggregate, ambiguous and malformed prices. See [extension evidence and remaining installed checks](EXTENSION.md).
+
+- [x]140 units; final8 extension tests; extension bundle build/syntax; typecheck and production build passed.12 real-browser DOM fixture checks and desktop/phone component walkthrough passed. Scoped finish review: ship, no material fixes.
+- [x] Original3180 preview/cart preserved by using a separate ephemeral-port preview. No real stores/providers, purchases, payments or database writes were used in this milestone.
+- [ ] Native Chrome inspection found BuyAm absent. Installing the built extension would grant Amazon/eBay page access and requires confirmation before proceeding. Real-store, toolbar/settings, restart and cross-tab acceptance remain open.
