@@ -2,13 +2,17 @@ import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import {once} from 'node:events';
 import {createClient} from '@supabase/supabase-js';
+import {paystackKey} from '../lib/paystack.ts';
 
 // Explicitly scoped hosted acceptance. No rate edits, email delivery, product
-// extraction, provider checkout, purchases or shipment mutations.
+// extraction, purchases or shipment mutations. Provider TEST checkout requires
+// the explicit interactive --checkout-review mode.
 const origin='https://buyam-staging.vercel.app';
 const [project,...flags]=process.argv.slice(2);
-assert.ok(flags.length===0||(flags.length===1&&flags[0]==='--review'),'Only --review is supported');
+assert.ok(flags.length===0||(flags.length===1&&['--review','--checkout-review'].includes(flags[0])),'Only --review or --checkout-review is supported');
 if(flags.length&&!process.stdin.isTTY)throw new Error('Browser review requires an interactive terminal.');
+const checkoutReview=flags[0]==='--checkout-review';
+if(checkoutReview)paystackKey();
 const url=process.env.NEXT_PUBLIC_SUPABASE_URL||process.env.SUPABASE_URL;
 const publicKey=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY||process.env.SUPABASE_PUBLISHABLE_KEY;
 const secret=process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -99,8 +103,21 @@ try{
  assert.equal((await api('/api/v1/payments/paystack',b.token,{order:order.id,version:order.version,revision:quote.revision})).ok,false);
  console.log('PASS Acceptance, stale revision rejection, same-order reacceptance, saved totals, payment availability, other-customer denial and unpaid purchase blocking.');
  if(flags.length){
-  stage='browser review';console.log(JSON.stringify({ready:true,origin,customer:a.email,staff:staff.email,quoteId:quote.id,orderId:order.id,totalNGN:quote.total_minor/100}));
+  stage='browser review';console.log(JSON.stringify({ready:true,origin,customer:a.email,staff:staff.email,quoteId:quote.id,orderId:order.id,totalNGN:quote.total_minor/100,checkoutReview}));
   process.stdin.resume();await Promise.race([once(process.stdin,'data'),new Promise((_,reject)=>{const timer=setTimeout(()=>reject(new Error('Review timed out')),600000);timer.unref()})]);process.stdin.pause();
+ }
+ if(checkoutReview){
+  stage='signed-in hosted checkout verification';
+  const saved=await json(await api(`/api/v1/payments/paystack?order=${order.id}`,a.token));
+  assert.equal(saved.payment?.status,'success');assert.equal(saved.payment.test,true);
+  assert.equal(saved.payment.amount_minor,quote.total_minor);assert.equal(saved.payment.quote_revision,quote.revision);assert.equal(saved.payment.order_id,order.id);
+  const again=await json(await api('/api/v1/payments/paystack',a.token,{action:'verify',reference:saved.payment.reference}));
+  assert.deepEqual(again,saved.payment,'Repeated verification must return the same terminal receipt');
+  assert.equal((await api('/api/v1/payments/paystack',b.token,{action:'verify',reference:saved.payment.reference})).ok,false);
+  const receipts=await service.from('paystack_test_payments').select('reference').eq('order_id',order.id);assert.equal(receipts.error,null);assert.equal(receipts.data?.length,1);
+  order=await json(await api(`/api/v1/orders?id=${order.id}`,a.token));assert.equal(order.payment,'not_started');assert.equal(order.stage,'awaiting_payment');assert.equal(order.total_minor,quote.total_minor);
+  assert.equal((await api('/api/v1/orders',staff.token,{id:order.id,action:'advance',expectedVersion:order.version,nextStage:'purchased',note:'Synthetic blocked test-payment purchase check'})).ok,false);
+  console.log('PASS Signed-in hosted cart checkout: saved NGN amount/revision, one TEST receipt, repeat verification, ownership and unchanged real fulfilment. Provider event replay is a separate check.');
  }
 }catch(error){failed=true;console.error(`FAIL Hosted staging check at ${stage}; credentials and response payloads suppressed. ${error instanceof assert.AssertionError?`Assertion at ${error.stack?.match(/test-staging\.ts:\d+:\d+/)?.[0]??'unknown'}`:''}`)}
 finally{
@@ -111,7 +128,13 @@ finally{
  for(const id of quotes){
   if((await service.from('quotes').update({order_id:null}).eq('id',id)).error)cleanupFailed=true;
   const related=await service.from('orders').select('id').eq('quote_id',id);if(related.error)cleanupFailed=true;
-  for(const order of related.data??[]){if((await service.from('staff_activity').delete().eq('entity_id',order.id)).error)cleanupFailed=true;}
+  for(const order of related.data??[]){
+   if((await service.from('staff_activity').delete().eq('entity_id',order.id)).error)cleanupFailed=true;
+   const runs=await service.from('test_order_runs').select('id').eq('source_order_id',order.id);if(runs.error)cleanupFailed=true;
+   for(const run of runs.data??[]){if((await service.from('test_order_activity').delete().eq('run_id',run.id)).error)cleanupFailed=true;}
+   if((await service.from('test_order_runs').delete().eq('source_order_id',order.id)).error)cleanupFailed=true;
+   if((await service.from('paystack_test_payments').delete().eq('order_id',order.id)).error)cleanupFailed=true;
+  }
   if((await service.from('staff_activity').delete().eq('entity_id',id)).error)cleanupFailed=true;
   for(const table of ['orders','email_outbox','audit_events','quote_submissions','quotes']){
    if((await service.from(table).delete().eq(table==='quotes'?'id':'quote_id',id)).error)cleanupFailed=true;
