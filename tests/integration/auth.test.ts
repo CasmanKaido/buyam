@@ -39,10 +39,15 @@ test('API authentication, ownership, staff authorization and capability regressi
     if (url.pathname === '/rest/v1/orders') {res.end(JSON.stringify(storedOrders.filter(row=>!url.searchParams.get('customer_id')||url.searchParams.get('customer_id')===`eq.${row.customer_id}`).map(document=>({document}))));return;}
     if (['/rest/v1/inbox_reads','/rest/v1/staff_activity'].includes(url.pathname)){res.end('[]');return;}
     if (url.pathname === '/rest/v1/paystack_test_payments'){
+      if(req.method==='HEAD'){res.setHeader('Content-Range',`*/${payments.length}`);res.end();return;}
       const row=payments.find(p=>(!url.searchParams.get('reference')||url.searchParams.get('reference')===`eq.${p.reference}`)&&(!url.searchParams.get('customer_id')||url.searchParams.get('customer_id')===`eq.${p.customer_id}`)&&(!url.searchParams.get('order_id')||url.searchParams.get('order_id')===`eq.${p.order_id}`));
       if(req.method==='PATCH'&&row&&(!url.searchParams.get('status')||url.searchParams.get('status')===`eq.${row.status}`))Object.assign(row,JSON.parse(body));
       res.end(JSON.stringify(row?[row]:[]));return;
     }
+    if(url.pathname==='/rest/v1/rpc/claim_paystack_rechecks'){
+      res.end(JSON.stringify(payments.filter(p=>p.status==='pending').slice(0,3).map(p=>({reference:p.reference,lease:'test-lease'}))));return;
+    }
+    if(url.pathname==='/rest/v1/rpc/settle_paystack_recheck'){res.end('true');return;}
     if(url.pathname==='/rest/v1/rpc/reserve_paystack_test'){
       const input=JSON.parse(body),o=storedOrders.find(row=>row.id===input.target_order&&row.customer_id===input.actor);
       if(!o){res.writeHead(400);res.end('{}');return;}
@@ -100,7 +105,7 @@ test('API authentication, ownership, staff authorization and capability regressi
   const port = (portProbe.address() as { port: number }).port; await new Promise<void>(resolve => portProbe.close(() => resolve()));
   const origin = `http://127.0.0.1:${port}`;
   const app = spawn(process.execPath, ['--import',pathToFileURL(resolve('tests/integration/paystack-fetch-fixture.mjs')).href,'node_modules/next/dist/bin/next', 'start', '--hostname', '127.0.0.1', '--port', String(port)], {
-    env: { ...process.env, PAYSTACK_SECRET_KEY:'sk_test_fixture_only',BUYAM_TEST_PROVIDER_ORIGIN:`http://127.0.0.1:${providerPort}`, NEXT_PUBLIC_SUPABASE_URL: `http://127.0.0.1:${providerPort}`, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'test-publishable', SUPABASE_URL: `http://127.0.0.1:${providerPort}`, SUPABASE_PUBLISHABLE_KEY: 'test-publishable', SUPABASE_SERVICE_ROLE_KEY: 'test-service', APP_ORIGIN: origin, RESEND_API_KEY: '', EMAIL_FROM: '', ADMIN_API_KEY: 'legacy-shared-key-that-must-never-work' },
+    env: { ...process.env, CRON_SECRET:'reconciliation-fixture-secret-only-32',PAYSTACK_SECRET_KEY:'sk_test_fixture_only',BUYAM_TEST_PROVIDER_ORIGIN:`http://127.0.0.1:${providerPort}`, NEXT_PUBLIC_SUPABASE_URL: `http://127.0.0.1:${providerPort}`, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'test-publishable', SUPABASE_URL: `http://127.0.0.1:${providerPort}`, SUPABASE_PUBLISHABLE_KEY: 'test-publishable', SUPABASE_SERVICE_ROLE_KEY: 'test-service', APP_ORIGIN: origin, RESEND_API_KEY: '', EMAIL_FROM: '', ADMIN_API_KEY: 'legacy-shared-key-that-must-never-work' },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   let log = ''; app.stdout.on('data', chunk => { log += chunk; }); app.stderr.on('data', chunk => { log += chunk; });
@@ -210,6 +215,14 @@ test('API authentication, ownership, staff authorization and capability regressi
     assert.equal((await startPayment()).status,200);assert.equal(initializes,1,'A lost checkout response reuses its reference and URL');
     const paymentList=await(await api(`/api/v1/payments/paystack?order=${savedOrder.id}`,'customer')).json();assert.ok(!('email' in paymentList.payment));assert.ok(!('customer_id' in paymentList.payment));
     const wrongOwner=await api('/api/v1/payments/paystack','other',{method:'POST',body:JSON.stringify({action:'verify',reference:checkoutData.reference})});assert.equal(wrongOwner.status,400);
+    assert.equal((await api('/api/v1/admin/payments','customer')).status,403);
+    assert.equal((await api('/api/v1/admin/payments')).status,401);
+    const staffPayments=await api('/api/v1/admin/payments','staff');assert.equal(staffPayments.status,200);
+    const staffPaymentBody=await staffPayments.json();assert.equal(staffPaymentBody.total,1);assert.ok(!JSON.stringify(staffPaymentBody).includes(payments[0].email));assert.ok(!JSON.stringify(staffPaymentBody).includes('authorization_url'));
+    assert.equal((await api('/api/internal/payments/reconcile')).status,401);
+    assert.equal((await api('/api/internal/payments/reconcile','staff')).status,401);
+    const paymentRecovery=await api('/api/internal/payments/reconcile',undefined,{headers:{Authorization:'Bearer reconciliation-fixture-secret-only-32'}});
+    assert.equal(paymentRecovery.status,200);assert.equal((await paymentRecovery.json()).checked,1);assert.equal(payments[0].status,'success');
     const hook=JSON.stringify({event:'charge.success',data:{reference:checkoutData.reference,amount:1}});
     assert.equal((await api('/api/v1/payments/paystack/webhook',undefined,{method:'POST',body:hook})).status,401);
     const signature=createHmac('sha512','sk_test_fixture_only').update(hook).digest('hex');

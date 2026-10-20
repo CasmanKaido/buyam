@@ -15,6 +15,7 @@ export function DashboardNavigation({role,owner=false}:{owner?:boolean;role:'cus
   ...(owner?[{href:'/admin/overview',label:'Overview',icon:'grid' as const,active:path==='/admin/overview'&&!['costs','activity'].includes(view)&&!query.has('costs')}]:[]),
   {href:'/admin',label:'Quote requests',icon:'document',active:path==='/admin'&&view!=='rates'},
    {href:'/admin/orders',label:'Orders & delivery',icon:'package' as const,active:path==='/admin/orders'},
+   {href:'/admin/payments',label:'Payments',icon:'document' as const,active:path==='/admin/payments'},
    {href:'/admin?view=rates',label:'Rates & timing',icon:'settings' as const,active:path==='/admin'&&view==='rates'},
    ...(owner?[{href:'/admin/overview?view=costs',label:'Cost review',icon:'chart' as const,active:path==='/admin/overview'&&view!=='activity'&&(view==='costs'||query.has('costs'))},
    {href:'/admin/overview?view=activity',label:'Staff activity',icon:'clock' as const,active:path==='/admin/overview'&&view==='activity'},

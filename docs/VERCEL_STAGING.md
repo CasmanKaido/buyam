@@ -85,3 +85,7 @@ The signed-in hosted mode passed on20October2026. A synthetic two-store cart com
 The script then confirmed one saved TEST receipt at the exact accepted amount/revision/order, identical repeated verification, another customer's denied verification and unchanged real order `not_started` / `awaiting_payment`. Staff purchasing remained blocked. This completes the signed-in hosted cart-to-payment-return acceptance. It does not establish provider-dashboard event replay, email delivery, mobile acceptance or live-payment readiness. Local ignored evidence is in `.impeccable/review/hosted-paystack-cart/`.
 
 The hosted checkout runner exited0 after removing the tracked synthetic users, roles, quotes, orders, queued email, activity, quotas and payment receipt. No separate test journey was created. Business shipping rules, owner access and rate history remained intact; normal Paystack sandbox history remains with the provider. The browser was returned to owner admin sign-in after cleanup.
+
+## Payment recovery preparation —20October2026
+
+The bounded TEST recovery endpoint and staff Payments view are implemented and verified locally/against disposable database fixtures. Scheduler-secret approval remains pending; `vercel.json` contains no active jobs. This preserves the earlier no-background-worker boundary. The optional scoped provider replay runner reached HTTP429 at event lookup; no successful provider resend is claimed. See [current setup and evidence](PAYMENT_RECOVERY.md).

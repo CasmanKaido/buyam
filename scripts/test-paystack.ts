@@ -10,10 +10,13 @@ import {createClient} from '@supabase/supabase-js';
 import {createDemoOrder} from '../lib/order-workflow.ts';
 import {paystackKey} from '../lib/paystack.ts';
 // Explicit, interactive sandbox test. Creates only temporary, non-staff users.
-const [projectRef,...targetArgs]=process.argv.slice(2);
+const [projectRef,...requestedArgs]=process.argv.slice(2);
+const replay=requestedArgs.at(-1)==='--replay';
+const targetArgs=replay?requestedArgs.slice(0,-1):requestedArgs;
 // Never send a temporary customer JWT to an arbitrary command-line URL.
 const hostedOrigin=targetArgs.length?targetArgs[1]:undefined;
 if(targetArgs.length&&(targetArgs.length!==2||targetArgs[0]!=='--origin'||hostedOrigin!=='https://buyam-staging.vercel.app'))throw new Error('Hosted checks accept only --origin https://buyam-staging.vercel.app, the approved staging destination.');
+if(replay&&!hostedOrigin)throw new Error('Provider replay requires the approved hosted staging destination.');
 if(!process.stdin.isTTY)throw new Error('Run this interactive sandbox check in a terminal.');
 const url=process.env.SUPABASE_URL||process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key=process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -71,8 +74,34 @@ try{
  }
  stage='server verification';const verification=await api('/api/v1/payments/paystack',{action:'verify',reference:initialized.reference});assert.equal(verification.status,200);const receipt=await verification.json();assert.equal(receipt.status,'success');assert.equal(receipt.amount_minor,10000);assert.equal(receipt.test,true);
  const persisted=await service.from('orders').select('document').eq('id',orderId).single();assert.equal(persisted.data?.document.payment,'not_started');assert.equal(persisted.data?.document.stage,'awaiting_payment');
+ if(replay){
+  stage='provider TEST event replay';
+  const provider=async(path:string,body?:unknown)=>{
+   const response=await fetch(`https://api.paystack.co/${path}`,{method:body?'POST':'GET',headers:{Authorization:`Bearer ${paystackKey()}`,'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{}),redirect:'error',signal:AbortSignal.timeout(10000)});
+   const result=await response.json();if(!response.ok||result.status!==true)throw new Error(`Event API returned HTTP ${response.status}`);return result.data;
+  };
+  const before=await service.from('paystack_test_payments').select('reference,status,provider_id,verified_at').eq('reference',initialized.reference).single();assert.equal(before.error,null);assert.ok(before.data?.provider_id);
+  const event=await provider(`integration/webhooks/events/lookup?reference=${encodeURIComponent(before.data.provider_id)}`);
+  assert.equal(event.domain,'test');assert.equal(event.event_name,'charge.success');assert.equal(event.event_payload?.data?.reference,initialized.reference);
+  assert.equal(event.webhook_url,`${hostedOrigin}/api/v1/payments/paystack/webhook`);assert.match(event._id,/^[a-f0-9]{24}$/);
+  let previous=event;
+  for(let i=0;i<2;i++){
+   const accepted=await provider('integration/webhooks/events/resend',{ids:[event._id]});assert.equal(accepted.count,1);assert.equal(accepted.failed,0);
+   let delivered=false;
+   for(let attempt=0;attempt<20;attempt++){
+    const current=await provider(`integration/webhooks/events/${event._id}`);
+    if((current.updatedAt!==previous.updatedAt||current.trial_count>previous.trial_count)&&current.status==='Delivered'&&Number(current.response_code)===200){previous=current;delivered=true;break}
+    await new Promise(resolve=>setTimeout(resolve,1000));
+   }
+   assert.ok(delivered,'Provider replay delivery was not confirmed');
+   const after=await service.from('paystack_test_payments').select('reference,status,provider_id,verified_at').eq('reference',initialized.reference);
+   assert.equal(after.error,null);assert.deepEqual(after.data,[before.data],'Provider replay changed or duplicated the saved receipt');
+  }
+  const original=await service.from('orders').select('document').eq('id',orderId).single();assert.equal(original.data?.document.payment,'not_started');assert.equal(original.data?.document.stage,'awaiting_payment');
+  console.log('PASS Two provider-requested TEST event resends delivered HTTP200; one unchanged receipt and original unpaid order.');
+ }
  console.log('PASS Real Paystack sandbox checkout verified at saved NGN amount; real fulfilment remains blocked.');
-}catch{failed=true;console.error(`FAIL Sandbox check at ${stage}; provider details and credentials suppressed.`)}finally{
+}catch(error){failed=true;console.error(`FAIL Sandbox check at ${stage}; ${error instanceof Error&&/^Event API returned HTTP [1-5]\d{2}$/.test(error.message)?error.message+'; ':''}provider details and credentials suppressed.`)}finally{
  app?.kill('SIGTERM');if(app&&app.exitCode===null)await once(app,'exit');if(fixture)await rm(fixture,{recursive:true,force:true});
  let cleanupFailed=false;
  const runs=await service.from('test_order_runs').select('id').eq('source_order_id',orderId);if(runs.error)cleanupFailed=true;

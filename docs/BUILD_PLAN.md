@@ -501,3 +501,10 @@ The user selected Vercel. Staging remains Paystack TEST only, with email and bac
 - [ ] Live settlement/purchase gating, carrier integration and provider-backed refunds are still unfinished. Provider event replay, email callbacks/delivery, physical-device and remaining owner/mobile acceptance work remain separate.
 
 - [x] Both hosted fulfilment runners exited0 after browser review; all tracked synthetic identities, records, receipt/test-run/activity rows and queued messages were removed. Existing owner/rates/history retained. No product UI or schema changes.
+
+## Payment recovery and staff receipt visibility —20October2026
+
+- [x] Private bounded recovery claims, expiring leases, backoff and review after retry exhaustion implemented. Existing authoritative TEST proof checks remain the only settlement path; real orders stay unpaid. Applied migration/rollback SQL passed; local/remote history aligned.
+- [x] Staff Payments screen/API provide status, recovery context, exact filters, pagination and private projection.148 units, typecheck, isolated production build/HTTP regression and real Supabase/API privacy/filter checks passed. Scoped desktop/phone UI finish review: ship, no required fixes.
+- [x] Another actual NGN100 TEST checkout independently saved incoming webhook success before explicit verification. All disposable records and identities removed; independent zero counts confirmed cleanup.
+- [ ] Hosted schedule secret/activation awaits user confirmation; checked-in cron configuration is empty. Provider event lookup returned HTTP429; actual provider resend remains unverified. No live payments, purchases or emails enabled. See [operation and evidence](PAYMENT_RECOVERY.md).

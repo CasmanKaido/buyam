@@ -154,3 +154,7 @@ Owner pricing supports an opt-in daily USD/NGN reference plus an explicit fixed 
 ## Recoverable product lookups — 18 October 2026
 
 Optional private product jobs now support idempotent submission, customer-scoped reads, bounded leased worker recovery and refresh-safe website confirmation. Reopening results preserves the original listing-price lifetime; blocked pages retain manual fallback. Both migrations are applied. 129 unit tests, build/typecheck, API regression, full demo, scoped rollback SQL and live multi-account checks passed. Desktop/mobile review: ship. No worker/scheduler is installed or background flag enabled; current synchronous reads continue until supervised deployment. See [operation and evidence](docs/PRODUCT_LOOKUP_JOBS.md).
+
+## Payment recovery —20October2026
+
+Staff can inspect private TEST receipts at `/admin/payments`. Bounded recovery verifies pending Paystack transactions with leases, backoff and explicit review after retry exhaustion.148 units, build, protected API, real database checks and desktop/phone UI review passed. Hosted scheduling awaits its server-only secret approval; provider-requested replay remains unverified after HTTP429. See [operation and limits](docs/PAYMENT_RECOVERY.md).
