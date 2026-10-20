@@ -492,3 +492,12 @@ The user selected Vercel. Staging remains Paystack TEST only, with email and bac
 - [ ] Physical Safari/Android touch/keyboard checks, mobile sign-out/staff editing, real owner cookie login, email callbacks/delivery and provider-dashboard replay remain. This is viewport acceptance, not complete mobile or live-launch certification.
 
 - [x] Vercel marked the mobile-fix commit `61848df` Ready; a stable-host reload confirmed the seven shared header/disclosure targets at44px with no390px page overflow. Deployed proof is retained locally; viewport restored.
+
+## Hosted receipt-backed fulfilment acceptance —20October2026
+
+- [x] Added terminal-only `--delivery-review` and `--refund-review` staging modes, both gated on a real saved Paystack TEST receipt. They reuse the fixed approved origin/database, temporary identities and scoped cleanup; business settings are untouched.
+- [x] Two separate actual TEST Success checkouts at saved NGN63,017.50/revision2 passed. Delivery tested item/cost holds, delays/resolution, one concurrent purchase, warehouse normalization, carrier/tracking and every customer milestone through Delivered. Cancellation tested pending/duplicate holds, staff decline/re-request/approval, full simulated refund and duplicate-refund denial. Other-customer/staff-write/privacy/audit protections and unchanged original unpaid orders passed.
+- [x] Hosted browser confirmed customer delivered/tracking/history, staff private purchase/warehouse/shipping records and customer cancellation/refund result. Authenticated API updates supplied the milestones and decisions; no merchant/carrier/refund requests or real funds moved. Typecheck and both scenario assertions passed. See `TEST_OPERATIONS.md` for evidence and boundaries.
+- [ ] Live settlement/purchase gating, carrier integration and provider-backed refunds are still unfinished. Provider event replay, email callbacks/delivery, physical-device and remaining owner/mobile acceptance work remain separate.
+
+- [x] Both hosted fulfilment runners exited0 after browser review; all tracked synthetic identities, records, receipt/test-run/activity rows and queued messages were removed. Existing owner/rates/history retained. No product UI or schema changes.
