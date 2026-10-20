@@ -46,7 +46,7 @@ Listing fields remain untrusted previews. Server quotation rules determine the p
 ## Remaining before distribution
 
 - Expand installed Chrome coverage beyond the Amazon example below: eBay, additional variants, images, seller/condition, availability, rerenders and navigation. Retailer layouts change; selector coverage is not guaranteed. Use Read page again/manual fields and staff review for gaps.
-- Finish settings, browser restart persistence, simultaneous cross-tab updates and website transfer confirmation checks in an isolated Chrome test window. The toolbar/shared cart has been checked as recorded below; concurrent worker behavior remains covered by mocks.
+- Finish full browser restart persistence and simultaneous cross-tab updates. Settings, extension reload persistence and website transfer confirmation have passed in an isolated Chrome test window as recorded below; concurrent worker behavior remains covered by mocks.
 - Add release icons/screenshots, versioning, privacy disclosure, hosted BuyAm origin and Chrome Web Store listing/review. No listing has been published.
 - No shipping estimate appears until authoritative admin rates and reliable package inputs are available. Real merchant payments, reconciliation and refunds remain separate unfinished launch work.
 
@@ -71,3 +71,13 @@ On Amazon listing `https://www.amazon.com/dp/B09XS7JWHH?th=1`, the injected pane
 Adding one item opened BuyAm's own cart with the correct title, colour and unknown price. The Chrome toolbar popup showed Cart(1), and Review cart displayed the same stored item. Continue on BuyAm opened the configured local `/extension` URL with the item fragment. Website confirmation/merge was not verified, and no quotation, retailer checkout or payment was submitted. The one test item remains in extension storage.
 
 Further native Chrome inspection was stopped by automatic approval review because the shared browser window contains unrelated private tabs. Use an isolated test window for the remaining checks; do not count these partial checks as full installed-browser acceptance. Local verification passed140 unit tests, typecheck, extension bundle build/syntax and14 browser DOM fixtures, including the modern selected label and placeholder rejection. No visual styling changed.
+
+## Isolated Chrome follow-up —20October2026
+
+Testing resumed in a dedicated Chrome window containing only extension controls, the public eBay listing and BuyAm. On `https://www.ebay.com/itm/177667051384`, the panel read the correct main title and USD139.99 price rather than the lower coupon price or nearby recommendations. Seller/condition were not auto-filled for this listing; the tester manually entered `Black · Used · TechWorld-43228` from the visible listing before adding one item. These details reached the cart unchanged alongside the earlier Amazon item.
+
+Continue opened BuyAm's `/extension` confirmation with both quantities1. The fragment disappeared from the address bar, refresh retained the staged items, and explicit confirmation opened the website cart containing both items. The eBay USD139.99 preview remained intact, while the Amazon price and combined subtotal stayed pending. Product images rendered. No delivery request, quotation, provider read, retailer checkout or payment was submitted. The two test items remain in extension storage and the new website tab's cart.
+
+Actual Chrome testing caught a settings bug: Chrome supplies `sender.tab` for its options page, so the old blanket tab rejection blocked legitimate address saves. The worker now requires the exact extension options-page sender URL, retaining the extension-ID check. Tests accept that sender with a tab and reject store-page, popup, missing-URL and unsafe-origin attempts without changing the cart. After rebuilding/reloading the installed extension, Cart(2) persisted and saving the unchanged local address displayed Website address saved. Full Chrome quit/relaunch and simultaneous real-tab writes remain unverified; no other Chrome windows were closed.
+
+Verification:140 unit tests, all8 extension tests, typecheck, rebuilt extension and worker syntax passed. Local screenshot: `.impeccable/review/chrome-acceptance/transferred-cart.png` (ignored review evidence). No UI styling changed. GitHub hosted CI remains blocked by account billing/spending limits.

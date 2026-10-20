@@ -15,7 +15,14 @@ test('extension worker serializes simultaneous tabs, persists cart and opens onl
  assert.ok(responses.every(x=>x.ok));const saved=await send({type:'get'});assert.equal(saved.items.length,1);assert.equal(saved.items[0].quantity,5);
  assert.equal((await send({type:'quantity',id:saved.items[0].id,quantity:101})).ok,false);
  assert.equal((await send({type:'origin',origin:'https://evil.test'})).ok,false);
- assert.equal((await send({type:'origin',origin:'javascript:alert(1)'},{id:'test-extension'})).ok,false);
+ const optionsSender={id:'test-extension',url:'chrome-extension://test/options.html',tab:{id:2}};
+ assert.equal((await send({type:'origin',origin:'javascript:alert(1)'},optionsSender)).ok,false);
+ for(const sender of [{id:'test-extension'},{id:'test-extension',url:'https://www.amazon.com/dp/B09XS7JWHH',tab:{id:1}},{id:'test-extension',url:'chrome-extension://test/popup.html'}])assert.equal((await send({type:'origin',origin:'https://evil.test'},sender)).ok,false);
+ assert.equal(state['buyam-origin'],undefined);
+ assert.equal((await send({type:'origin',origin:'https://buyam.test'},optionsSender)).ok,true);
+ assert.equal((await send({type:'get'})).origin,'https://buyam.test');
+ assert.equal((await send({type:'origin',origin:'http://127.0.0.1:3100'},optionsSender)).ok,true);
+ assert.equal((await send({type:'get'})).items[0].quantity,5,'Settings updates preserve the stored cart');
  assert.equal((await send({type:'checkout'})).ok,true);assert.equal(new URL(opened[0]).origin,'http://127.0.0.1:3100');assert.equal(new URL(opened[0]).search,'');
  assert.equal((await send({type:'remove',id:saved.items[0].id})).items.length,0);
  assert.equal((await send({type:'checkout'})).ok,false);assert.equal(opened.length,1);

@@ -436,3 +436,9 @@ The extension now requires renewed review when listing price/currency changes be
 - [x] Original3180 preview/cart preserved by using a separate ephemeral-port preview. No real stores/providers, purchases, payments or database writes were used in this milestone.
 - [x] User approved installation; BuyAm0.1.0 is loaded and enabled in Chrome. Real Amazon title/selected colour, safe converted-currency fallback, Add and toolbar shared cart verified. Modern Amazon selected-option labels supported;140 units/typecheck/bundle syntax and14 browser DOM fixtures pass.
 - [ ] Complete installed eBay, settings, restart, simultaneous cross-tab and website transfer-confirmation checks in an isolated Chrome window. Handoff opened the local website but its confirmation was not verified; shared-window inspection was blocked by automatic approval review to protect unrelated private tabs. See `EXTENSION.md` for exact scope.
+
+## Installed extension transfer and settings —20October2026
+
+- [x] Isolated Chrome: actual eBay main price/title, manual seller/condition, two-store cart, staged transfer refresh, explicit website confirmation, product images and preserved unknown-price subtotal passed. No quote or payment submitted.
+- [x] Fixed real options-page address saves: exact options sender URL authorizes the tab, with store/popup/missing sender and unsafe origin rejected. Rebuilt/reloaded Chrome extension retained Cart(2); local address save succeeded.140 units,8 extension tests, typecheck and worker syntax pass.
+- [ ] Full Chrome quit/relaunch, simultaneous real-tab writes and wider retailer/layout coverage remain. The earlier eBay/settings/transfer-confirmation checklist is superseded by the completed checks above; see `EXTENSION.md` for evidence and limits.

@@ -15,7 +15,7 @@ chrome.runtime.onMessage.addListener((message,sender,reply)=>{
       case 'remove':items=items.filter(item=>item.id!==message.id);break;
       case 'clear':items=[];break;
       case 'origin':
-        if(sender.tab)throw new Error('Change the BuyAm address from extension settings.');
+        if(sender.url!==chrome.runtime.getURL('options.html'))throw new Error('Change the BuyAm address from extension settings.');
         await chrome.storage.local.set({[ORIGIN]:appOrigin(message.origin)});return {items,origin:appOrigin(message.origin)};
       case 'checkout':await chrome.tabs.create({url:handoffURL(origin,items)});return {items,origin};
       default:throw new Error('Unknown cart action.');
