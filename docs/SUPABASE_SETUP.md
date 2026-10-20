@@ -8,7 +8,7 @@ Install and connect the Supabase plugin suggested in chat, sign in to Supabase, 
 
 ## Current BuyAm connection
 
-Verified on 16 October 2026: project **BuyAm** (`sdrdbhqndbhzzjglyevt`) is connected. Both migrations below are already applied, and the live SQL isolation/permission tests passed with all test records rolled back. Do not reapply the migrations. The URL, publishable key and server-only credential are saved in ignored `.env.local`, and connection checks pass. The live synthetic-account request/approval/acceptance and recovery-callback walkthrough also passed. Complete real-owner setup, email-delivery checks and browser waiting/polling checks. Rotate any credential supplied through chat and replace its local value.
+Verified on 16 October 2026: project **BuyAm** (`sdrdbhqndbhzzjglyevt`) is connected. Both migrations below are already applied, and the live SQL isolation/permission tests passed with all test records rolled back. Do not reapply the migrations. The URL, publishable key and server-only credential are saved in ignored `.env.local`, and connection checks pass. The live synthetic-account request/approval/acceptance and recovery-callback walkthrough also passed. The first real owner was configured with explicit user authorization on20October2026; email-delivery and remaining browser/pilot checks are still separate acceptance work. Rotate any credential supplied through chat and replace its local value.
 
 ## 1. Environment
 
@@ -71,7 +71,7 @@ values ('REPLACE_WITH_VERIFIED_AUTH_USER_UUID', 'owner')
 on conflict (user_id) do update set role = excluded.role;
 ```
 
-Use `staff` for operations accounts. Both roles currently grant quotation review/approval; owner administration is a future milestone. Revoke immediately with:
+Use `staff` for operations accounts. Both roles grant quotation review/approval. Owner access additionally controls business shipping/pricing/review settings and private email status; operations staff cannot edit these owner settings. Revoke immediately with:
 
 ```sql
 delete from public.staff_roles where user_id = 'REPLACE_WITH_AUTH_USER_UUID';

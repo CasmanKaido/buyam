@@ -13,6 +13,7 @@
     "test:supabase": "node --env-file=.env.local --experimental-strip-types scripts/test-supabase.ts",
     "test:demo": "node --experimental-strip-types --test tests/integration/demo.test.ts",
     "test:paystack": "node --env-file=.env.local --experimental-strip-types scripts/test-paystack.ts",
+    "test:staging": "node --env-file=.env.local --experimental-strip-types scripts/test-staging.ts",
     "build:extension": "node scripts/build-extension.mjs",
     "preview:extension": "node scripts/preview-extension.mjs",
     "preview:recovery": "node --experimental-strip-types scripts/preview-submission-recovery.ts",
