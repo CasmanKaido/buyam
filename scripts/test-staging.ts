@@ -31,10 +31,12 @@ const api=(path:string,token?:string,body?:unknown,extra:Record<string,string>={
 });
 async function json(response:Response){assert.ok(response.ok,`HTTP ${response.status}`);return response.json()}
 async function makeUser(label:string){
+ stage=`temporary ${label} account creation`;
  const email=`${marker}-${label}@example.com`;
  const user=await service.auth.admin.createUser({email,password,email_confirm:true,user_metadata:{buyam_test:marker}});
  assert.equal(user.error,null);assert.ok(user.data.user);users.push(user.data.user.id);
  const client=createClient(url!,publicKey!,options);sessions.push(client);
+ stage=`temporary ${label} sign-in`;
  const login=await client.auth.signInWithPassword({email,password});assert.equal(login.error,null);assert.ok(login.data.session);
  return {id:user.data.user.id,email,client,token:login.data.session.access_token};
 }
@@ -42,6 +44,7 @@ try{
  assert.equal((await api('/api/v1/demo/orders')).status,404);
  assert.equal((await api('/api/v1/quotes')).status,401);
  const a=await makeUser('customer'),b=await makeUser('other'),staff=await makeUser('staff');
+ stage='staff access and shipping readiness';
  assert.equal((await service.from('staff_roles').insert({user_id:staff.id,role:'staff'})).error,null);
  assert.equal((await api('/api/v1/admin/quotes?paged=true&search='+marker,a.token)).status,403);
  const settings=await json(await api('/api/v1/admin/shipping',staff.token));assert.ok(settings?.rate_usd>0,'Configure real shipping rules before cart acceptance');

@@ -228,7 +228,7 @@ Primary buttons use teal with deep teal text, semibold weight and 12px corners. 
 
 ### Header and workspace navigation
 
-The package icon and italic BUYAM wordmark anchor the shared header. Shop/Quotes/Orders sit in a `#111111` pill with fine border; the current route uses `#202020` and off-white text. Account is a teal capsule; cart is an outlined circular action. Workspace route selection stays neutral with a teal icon. Navigation exposes the actual current route and supports keyboard focus; mobile workspace links scroll horizontally.
+The package icon and italic BUYAM wordmark anchor the shared header. Shop/Quotes/Orders sit in a `#111111` pill with fine border; the current route uses `#202020` and off-white text. Account is a teal capsule; cart is an outlined circular action. Workspace route selection stays neutral with a teal icon. Navigation exposes the actual current route and supports keyboard focus; mobile workspace links scroll horizontally. At700px and below, the shared brand, primary navigation, Account/cart actions, alternate-entry disclosure and dashboard brand/primary shopping action provide at least44px-high hit areas. At380px and below, header side padding reduces to16px and the column gap to8px so these targets fit320px screens. Desktop sizing stays unchanged.
 
 ### Panels, badges and record filters
 

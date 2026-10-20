@@ -4,6 +4,7 @@
 - [Step-by-step build checklist](docs/BUILD_PLAN.md)
 - [Demo acceptance results](docs/DEMO_ACCEPTANCE.md)
 - [Vercel staging setup](docs/VERCEL_STAGING.md)
+- [Mobile browser acceptance](docs/MOBILE_ACCEPTANCE.md)
 
 A Next.js/TypeScript foundation for assisted US shopping and delivery to Nigeria. The same versioned JSON endpoints can serve a future Expo mobile client.
 
