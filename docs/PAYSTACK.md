@@ -23,7 +23,7 @@ If checkout initialization fails before its URL reaches the browser, only the un
 
 ## Callback and webhook
 
-Vercel was selected for staging on20October2026. Follow [the staging setup](VERCEL_STAGING.md) for environment isolation, stable callback origin, Supabase redirects and the remaining real-provider webhook check. Local build/HTTP checks do not establish a deployed endpoint.
+Vercel was selected for staging on20October2026. Follow [the staging setup](VERCEL_STAGING.md) for environment isolation, stable callback origin, Supabase redirects and the remaining real-provider webhook check. The dedicated staging endpoint is deployed and an independent incoming TEST webhook passed on20October2026; see the staging runbook for evidence and remaining limits.
 
 - Initialization/status/verification: `/api/v1/payments/paystack`
 - Browser return: `/payments/paystack/return`
@@ -40,6 +40,8 @@ Local callback verification works without an inbound public webhook. Real-provid
 `supabase/tests/paystack_test.sql` is rollback-only: reservation reuse, stale versions, wrong amounts, live-domain rejection, idempotent verification, unchanged unpaid orders and private table/function access. Migration `20261017160942_paystack_test_checkout.sql` is applied to BuyAm.
 
 `npm run test:paystack -- sdrdbhqndbhzzjglyevt` is an opt-in, interactive real sandbox check. It creates a temporary non-staff customer and a NGN100 test order, starts an isolated local server and initializes Paystack using the locally saved test key. It prints the temporary browser origin/customer address and waits for browser completion. Use only Paystack's published test cards and the synthetic fixture password specified in the script. Press Enter to verify the receipt and remove the tracked Supabase fixtures/server. External sandbox transaction history remains in Paystack. Do not run this in CI or against an unspecified project. Interrupted tests should be cleaned up using their tracked IDs/marker; do not delete unrelated records.
+
+For the approved hosted site, append `--origin https://buyam-staging.vercel.app`. Other hosted origins are rejected before any fixture is created or token sent. This mode skips the local server and prints the generated TEST checkout URL. Open it while **signed out of BuyAm**; the callback must not authenticate or verify the receipt. After checkout, press Enter: the script first waits up to30seconds for an independently saved successful webhook receipt, then performs authenticated verification and checks real fulfilment is still blocked. The20October2026 hosted check passed this sequence and removed its fixtures. Actual provider-dashboard replay remains pending; do not equate repeated API verification with event re-delivery.
 
 ## Before accepting real money
 

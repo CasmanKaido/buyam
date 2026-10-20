@@ -10,10 +10,15 @@ import {createClient} from '@supabase/supabase-js';
 import {createDemoOrder} from '../lib/order-workflow.ts';
 import {paystackKey} from '../lib/paystack.ts';
 // Explicit, interactive sandbox test. Creates only temporary, non-staff users.
+const [projectRef,...targetArgs]=process.argv.slice(2);
+// Never send a temporary customer JWT to an arbitrary command-line URL.
+const hostedOrigin=targetArgs.length?targetArgs[1]:undefined;
+if(targetArgs.length&&(targetArgs.length!==2||targetArgs[0]!=='--origin'||hostedOrigin!=='https://buyam-staging.vercel.app'))throw new Error('Hosted checks accept only --origin https://buyam-staging.vercel.app, the approved staging destination.');
+if(!process.stdin.isTTY)throw new Error('Run this interactive sandbox check in a terminal.');
 const url=process.env.SUPABASE_URL||process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key=process.env.SUPABASE_SERVICE_ROLE_KEY;
 const publicKey=process.env.SUPABASE_PUBLISHABLE_KEY||process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-if(!url||!key||!publicKey||new URL(url).hostname.split('.')[0]!==process.argv[2])throw new Error('Pass the configured Supabase project ref explicitly.');
+if(!url||!key||!publicKey||new URL(url).hostname.split('.')[0]!==projectRef)throw new Error('Pass the configured Supabase project ref explicitly.');
 paystackKey();
 const service=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});
 const marker=`buyam-paystack-${randomUUID()}`,email=`${marker}@example.com`;
@@ -30,21 +35,40 @@ try{
  const order=createDemoOrder(q,orderId,at);
  assert.equal((await service.from('orders').insert({id:orderId,quote_id:quoteId,customer_id:userId,created_at:at,version:0,document:order})).error,null);
  assert.equal((await service.from('quotes').update({order_id:orderId}).eq('id',quoteId)).error,null);
- const probe=createServer();probe.listen(0,'127.0.0.1');await once(probe,'listening');const port=(probe.address() as {port:number}).port;await new Promise<void>(resolve=>probe.close(()=>resolve()));
- const origin=`http://127.0.0.1:${port}`;
- fixture=await mkdtemp(join(tmpdir(),'buyam-paystack-browser-'));
- for(const path of ['app','lib','public','proxy.ts','package.json','tsconfig.json','next-env.d.ts'])await cp(join(process.cwd(),path),join(fixture,path),{recursive:true});
- await symlink(join(process.cwd(),'node_modules'),join(fixture,'node_modules'),'dir');
- app=spawn(process.execPath,['node_modules/next/dist/bin/next','dev','--webpack','--hostname','127.0.0.1','--port',String(port)],{cwd:fixture,env:{...process.env,NODE_ENV:'development',BUYAM_DEMO_MODE:'false',APP_ORIGIN:origin,RESEND_API_KEY:'',EMAIL_FROM:''},stdio:['ignore','pipe','pipe']});app.stdout?.resume();app.stderr?.resume();
+ let origin=hostedOrigin;
+ if(!origin){
+  const probe=createServer();probe.listen(0,'127.0.0.1');await once(probe,'listening');const port=(probe.address() as {port:number}).port;await new Promise<void>(resolve=>probe.close(()=>resolve()));
+  origin=`http://127.0.0.1:${port}`;
+  fixture=await mkdtemp(join(tmpdir(),'buyam-paystack-browser-'));
+  for(const path of ['app','lib','public','proxy.ts','package.json','tsconfig.json','next-env.d.ts'])await cp(join(process.cwd(),path),join(fixture,path),{recursive:true});
+  await symlink(join(process.cwd(),'node_modules'),join(fixture,'node_modules'),'dir');
+  app=spawn(process.execPath,['node_modules/next/dist/bin/next','dev','--webpack','--hostname','127.0.0.1','--port',String(port)],{cwd:fixture,env:{...process.env,NODE_ENV:'development',BUYAM_DEMO_MODE:'false',APP_ORIGIN:origin,RESEND_API_KEY:'',EMAIL_FROM:''},stdio:['ignore','pipe','pipe']});app.stdout?.resume();app.stderr?.resume();
+ }
  const api=(path:string,body?:unknown)=>fetch(origin+path,{method:body?'POST':'GET',headers:{Authorization:`Bearer ${jwt}`,'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{}),signal:AbortSignal.timeout(20000)});
  stage='sandbox checkout initialization';
  for(let i=0;;i++){try{if((await fetch(origin+'/login')).ok)break}catch{}if(i>120)throw new Error('Server not ready');await new Promise(r=>setTimeout(r,200))}
  const checkout=await api('/api/v1/payments/paystack',{order:orderId,version:0,revision:1});const initialized=await checkout.json();if(!checkout.ok)console.error(`Sandbox initialization HTTP ${checkout.status}: ${initialized.error??'Unavailable'}`);assert.equal(checkout.status,200,'Sandbox initialization failed');assert.ok(initialized.url);
- console.log(JSON.stringify({ready:true,origin,email,orderId,reference:initialized.reference,amountNGN:100}));
- // Open the printed origin, sign in with this fixture's test password and follow
- // Paystack's published test-card flow. Press Enter here after the return page.
+ console.log(JSON.stringify({ready:true,origin,hosted:Boolean(hostedOrigin),email,orderId,reference:initialized.reference,amountNGN:100,checkoutUrl:initialized.url}));
+ // Hosted: open checkoutUrl while signed out of BuyAm to isolate the webhook.
+ // Local: sign in at origin with the synthetic fixture and open its order.
+ // Use only Paystack's published test flow; press Enter after the return page.
  stage='interactive sandbox checkout';process.stdin.resume();
  await Promise.race([once(process.stdin,'data'),new Promise((_,reject)=>{const timer=setTimeout(()=>reject(new Error('Browser test timed out')),600000);timer.unref()})]);process.stdin.pause();
+ if(hostedOrigin){
+  // Complete checkout in a signed-out browser so the return page cannot verify
+  // the receipt. A saved success before this script verifies proves delivery
+  // independently of the browser callback.
+  stage='independent hosted webhook verification';
+  let delivered=false;
+  for(let attempt=0;attempt<15;attempt++){
+   const saved=await service.from('paystack_test_payments').select('status').eq('reference',initialized.reference).single();
+   assert.equal(saved.error,null);
+   if(saved.data?.status==='success'){delivered=true;break}
+   await new Promise(resolve=>setTimeout(resolve,2000));
+  }
+  assert.ok(delivered,'No independently saved hosted webhook success');
+  console.log('PASS Hosted receipt succeeded before explicit verification; complete checkout signed out to isolate the webhook.');
+ }
  stage='server verification';const verification=await api('/api/v1/payments/paystack',{action:'verify',reference:initialized.reference});assert.equal(verification.status,200);const receipt=await verification.json();assert.equal(receipt.status,'success');assert.equal(receipt.amount_minor,10000);assert.equal(receipt.test,true);
  const persisted=await service.from('orders').select('document').eq('id',orderId).single();assert.equal(persisted.data?.document.payment,'not_started');assert.equal(persisted.data?.document.stage,'awaiting_payment');
  console.log('PASS Real Paystack sandbox checkout verified at saved NGN amount; real fulfilment remains blocked.');
