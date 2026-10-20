@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {listingStructuredData} from '../extension/src/extract.mjs';
+import {listingStructuredData,listingAvailability} from '../extension/src/extract.mjs';
 import {listingReviewChange} from '../extension/src/core.mjs';
 const url='https://www.amazon.com/dp/B09XS7JWHH';
 const offer={price:'129.00',priceCurrency:'USD'};
@@ -35,4 +35,22 @@ test('extension Add requires renewed review for every changed price/currency/ide
  assert.equal(listingReviewChange(before,{...before,variation:'Blue'}),'options');
  assert.equal(listingReviewChange(before,{...before,url:'https://www.amazon.com/dp/B000000001'}),'product');
  assert.equal(listingReviewChange({...before,unit_price_minor:null,currency:null},before),'price');
+});
+test('extension availability accepts explicit listing states without guessing from sales copy',()=>{
+ for(const value of ['In Stock.','Only 19 left in stock - order soon.'])assert.equal(listingAvailability(value),'In stock');
+ assert.equal(listingAvailability('Currently unavailable.'),'Out of stock');
+ assert.equal(listingAvailability('Sold out'),'Sold out');
+ assert.equal(listingAvailability('Pre-order now'),'Pre-order');
+ for(const value of ['Not in stock','In stock soon','In stock? Contact seller','May be in stock soon','19 sold','Buy It Now','In stock'.repeat(100),null])assert.equal(listingAvailability(value),'');
+ assert.equal(listingAvailability('https://schema.org/InStock',true),'In stock');
+ assert.equal(listingAvailability('http://schema.org/OutOfStock',true),'Out of stock');
+ for(const value of ['https://evil.test/InStock','InStock','https://schema.org/InStock?x=1'])assert.equal(listingAvailability(value,true),'');
+});
+test('extension offer context cannot come from ambiguous or different selected offers',()=>{
+ const contextual={...offer,itemCondition:'https://schema.org/UsedCondition',availability:'https://schema.org/InStock'};
+ assert.equal(listingStructuredData([{...product,offers:contextual}],url).offer,contextual);
+ assert.equal(listingStructuredData([{...product,offers:{...contextual,price:'unknown'}}],url).offer.availability,contextual.availability,'Missing price does not invent price or discard an identified offer');
+ for(const offers of [[contextual,{...contextual,availability:'https://schema.org/OutOfStock'}],{...contextual,url:'https://www.amazon.com/dp/B000000001'},{...contextual,'@type':'AggregateOffer'}])assert.equal(listingStructuredData([{...product,offers}],url).offer,undefined);
+ const ebay='https://www.ebay.com/itm/123456789123';
+ assert.equal(listingStructuredData([{name:'Shoes',url:ebay,offers:contextual}],ebay+'?var=1').offer,undefined);
 });

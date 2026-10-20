@@ -442,3 +442,9 @@ The extension now requires renewed review when listing price/currency changes be
 - [x] Isolated Chrome: actual eBay main price/title, manual seller/condition, two-store cart, staged transfer refresh, explicit website confirmation, product images and preserved unknown-price subtotal passed. No quote or payment submitted.
 - [x] Fixed real options-page address saves: exact options sender URL authorizes the tab, with store/popup/missing sender and unsafe origin rejected. Rebuilt/reloaded Chrome extension retained Cart(2); local address save succeeded.140 units,8 extension tests, typecheck and worker syntax pass.
 - [ ] Full Chrome quit/relaunch, simultaneous real-tab writes and wider retailer/layout coverage remain. The earlier eBay/settings/transfer-confirmation checklist is superseded by the completed checks above; see `EXTENSION.md` for evidence and limits.
+
+## Automatic extension offer details —20October2026
+
+- [x] Featured seller/condition and explicit availability fill the existing editable options snapshot and persist through the existing cart/handoff path. Missing, ambiguous, recommendation-only and mismatched-offer details stay unknown. Existing price, staff review and shipping-weight rules retained.
+- [x] Actual Chrome Amazon/eBay examples auto-filled the expected seller/condition/stock; eBay Add retained details. Extra test line removed.142 unit tests,10 extension tests, typecheck, bundle/syntax and21 browser DOM fixtures passed. See `EXTENSION.md` for scope and the final native reload approval-review block.
+- [ ] Broader retailer layouts, full browser restart, simultaneous installed-tab writes and the complete extension-to-test-payment journey remain separate acceptance work.

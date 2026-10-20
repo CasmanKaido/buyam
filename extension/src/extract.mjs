@@ -17,18 +17,55 @@ export function listingStructuredData(products,href,mainTitle='') {
   const byName=eligible.filter(product=>!identities(product).length&&!product.url&&name&&typeof product.name==='string'&&product.name.replace(/\s+/g,' ').trim().toLowerCase()===name);
   const matches=exact.length?exact:byBase.length?byBase:byName;
   const product=matches.length===1?matches[0]:null;
-  if(!product)return {product:null,price:null,currency:null};
+  if(!product)return {product:null,offer:undefined,price:null,currency:null};
   const offers=(Array.isArray(product.offers)?product.offers:[product.offers]).filter(offer=>offer&&typeof offer==='object'&&!Array.isArray(offer));
   const matching=offers.filter(offer=>canonical(offer.url)===target);
   const offer=matching.length===1?matching[0]:offers.length===1?offers[0]:null;
-  const unknown={product,price:null,currency:null};
+  const unknown={product,offer:undefined,price:null,currency:null};
   if(!offer||[offer['@type']].flat().some(type=>String(type).endsWith('AggregateOffer'))||offer.lowPrice!==undefined||offer.highPrice!==undefined)return unknown;
   const offerURL=canonical(offer.url);
   if(offer.url&&offerURL!==target)return unknown;
   if(selected&&!identities(product).includes(target)&&offerURL!==target)return unknown;
-  if(!/^\d+(?:\.\d{1,2})?$/.test(String(offer.price))||!/^[A-Z]{3}$/.test(offer.priceCurrency))return unknown;
+  const context={...unknown,offer};
+  if(!/^\d+(?:\.\d{1,2})?$/.test(String(offer.price))||!/^[A-Z]{3}$/.test(offer.priceCurrency))return context;
   const price=Math.round(Number(offer.price)*100);
-  return Number.isSafeInteger(price)&&price>=0&&price<=100000000?{product,price,currency:offer.priceCurrency}:unknown;
+  return Number.isSafeInteger(price)&&price>=0&&price<=100000000?{product,offer,price,currency:offer.priceCurrency}:context;
+}
+// A listing snapshot, never a reservation or a promise of fulfilment.
+export function listingAvailability(value, schema=false){
+  if(typeof value!=='string')return '';
+  const label=value.replace(/\s+/g,' ').trim();
+  if(schema){const token=label.match(/^https?:\/\/schema\.org\/(InStock|OutOfStock|SoldOut|PreOrder|PreSale|BackOrder|Discontinued|LimitedAvailability)$/)?.[1];return {InStock:'In stock',OutOfStock:'Out of stock',SoldOut:'Sold out',PreOrder:'Pre-order',PreSale:'Pre-order',BackOrder:'Backorder',Discontinued:'Discontinued',LimitedAvailability:'Limited availability'}[token]||'';}
+  if(label.length>200)return '';
+  if(/^(?:currently unavailable|out of stock|sold out|no longer available)\b/i.test(label))return /sold out/i.test(label)?'Sold out':'Out of stock';
+  if(/^in stock[.!]?$/i.test(label)||/^only \d+ left in stock(?:[.!]| - order soon[.!]?)?$/i.test(label))return 'In stock';
+  if(/^pre[- ]?order\b/i.test(label))return 'Pre-order';
+  if(/^back[- ]?order(?:ed)?\b/i.test(label))return 'Backorder';
+  return '';
+}
+function offerDetails(doc,amazon,offer){
+  const uniqueText=(root,selector,max)=>{
+    if(!root)return '';
+    const values=[...new Set([...root.querySelectorAll(selector)].map(n=>n.textContent.replace(/\s+/g,' ').trim()).filter(Boolean))];
+    return values.length===1&&values[0].length<=max?values[0]:'';
+  };
+  let seller='',condition='',availability='';
+  if(amazon){
+    const used=doc.querySelector('#usedOnlyBuybox #usedbuyBox');
+    const root=used||doc.querySelector('#desktop_buybox')||doc.querySelector('#buybox');
+    seller=uniqueText(root,'#sellerProfileTriggerId',120);
+    if(used){const row=used.querySelector('#usedItemConditionInfoLink')?.closest('.a-row');condition=uniqueText(row,'strong',100);}
+    availability=listingAvailability(uniqueText(root,'#availability .a-color-price, #availability .a-color-success',200));
+  }else{
+    const root=doc.querySelector('#mainContent');
+    seller=uniqueText(root,'.x-sellercard-atf__about-seller-item--seller-name a',120);
+    condition=uniqueText(root,'.x-item-condition-text .ux-textspans',100);
+  }
+  // Only the unambiguous, identity-matched offer may supply schema fallbacks.
+  const schemaCondition=typeof offer?.itemCondition==='string'?offer.itemCondition.match(/^https?:\/\/schema\.org\/(NewCondition|UsedCondition|RefurbishedCondition|DamagedCondition)$/)?.[1]:null;
+  condition=condition||{NewCondition:'New',UsedCondition:'Used',RefurbishedCondition:'Refurbished',DamagedCondition:'Damaged'}[schemaCondition]||'';
+  availability=availability||listingAvailability(offer?.availability,true);
+  return [['Condition',condition],['Seller',seller],['Listed availability',availability]].filter(([,value])=>value).map(([label,value])=>`${label}: ${value}`);
 }
 export function pageProduct(doc, href) {
   const url = listingURL(href), amazon = url.includes('amazon.com');
@@ -83,5 +120,9 @@ export function pageProduct(doc, href) {
   if(weight) { const m=weight.match(/(\d+(?:\.\d+)?)\s*(kilograms?|kg|grams?|g|pounds?|lbs?|ounces?|oz)\b/i); if(m){const unit=m[2].toLowerCase();measurement.weight_kg=Math.round(Number(m[1])*(/^(kg|kilogram)/.test(unit)?1:/^(g|gram)/.test(unit)?.001:/^(lb|pound)/.test(unit)?.45359237:.028349523125)*1000)/1000;measurement.basis=packageWeight?'package':'product';} }
   const dims=rows.find(x=>/^Package Dimensions\b/i.test(x));
   if(dims) { const m=dims.match(/(\d+(?:\.\d+)?)\s*[x×]\s*(\d+(?:\.\d+)?)\s*[x×]\s*(\d+(?:\.\d+)?)\s*(inches?|in\b|cm|centimeters?|mm)/i); if(m) { if(measurement.basis==='product')measurement.weight_kg=null;measurement.basis='package';const factor=/^(in)/i.test(m[4])?2.54:/^mm/i.test(m[4])?.1:1;[measurement.length_cm,measurement.width_cm,measurement.height_cm]=m.slice(1,4).map(x=>Math.round(Number(x)*factor*1000)/1000); } }
-  return {url,product:title,image,variation:[...new Set(variants)].join(' · ').slice(0,500),quantity:1,unit_price_minor:price,currency,...(measurement.basis!=='unknown'?{measurements:measurement}:{})};
+  // Reuse the editable options snapshot so details survive existing cart/quote
+  // validation and changes require renewed review before Add.
+  const options=[...new Set(variants)];
+  for(const detail of offerDetails(doc,amazon,structured.offer))if([...options,detail].join(' · ').length<=500)options.push(detail);
+  return {url,product:title,image,variation:options.join(' · ').slice(0,500),quantity:1,unit_price_minor:price,currency,...(measurement.basis!=='unknown'?{measurements:measurement}:{})};
 }
