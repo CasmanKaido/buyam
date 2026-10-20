@@ -8,6 +8,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { once } from 'node:events';
 import { spawn } from 'node:child_process';
+import {handoffURL} from '../../extension/src/core.mjs';
+import {extensionCart} from '../../lib/extension-cart.ts';
 
 // Opt-in dev-server suite: intentionally unusable providers prove local isolation.
 test('offline acceptance covers clarification, revisions, checkout, delivery, cancellation, refunds and inbox persistence', { timeout: 60000 }, async () => {
@@ -189,9 +191,16 @@ test('offline acceptance covers clarification, revisions, checkout, delivery, ca
     assert.equal((await api('/account/password')).status,307);
     assert.equal((await api('/auth/confirm?token_hash=unused&type=signup')).status,307);
     assert.equal((await api('/api/v1/quotes',{method:'POST',headers:{Origin:'https://evil.example'},body:JSON.stringify({})})).status,403);
-    const cartItems=[{id:'a',url:'https://www.amazon.com/dp/B09XS7JWHH',product:'Cart headphones',quantity:2,variation:'Black',unit_price_minor:19800,currency:'USD',image:'https://m.media-amazon.com/images/I/test.jpg',measurements:{weight_kg:0.25,length_cm:28,width_cm:25,height_cm:10,basis:'product'}},{id:'b',url:'https://www.ebay.com/itm/123456789012',product:'Cart case',quantity:1,variation:'New',unit_price_minor:null,currency:null}];
+    // Exercise the extension's real serialization and website intake before the
+    // same cart passes through quotation, revised kg pricing and delivery.
+    const extensionItems=[{id:'a',url:'https://www.amazon.com/dp/B09XS7JWHH',product:'Cart headphones',quantity:2,variation:'Color: Black · Condition: Used: Very Good · Seller: QA Seller · Listed availability: In stock',unit_price_minor:19800,currency:'USD',image:'https://m.media-amazon.com/images/I/test.jpg',measurements:{weight_kg:0.25,length_cm:28,width_cm:25,height_cm:10,basis:'product'}},{id:'b',url:'https://www.ebay.com/itm/123456789012?var=345678901234',product:'Cart case',quantity:1,variation:'Size: Large · Condition: New · Seller: QA Cases · Listed availability: In stock',unit_price_minor:null,currency:null}];
+    const transfer=new URL(handoffURL(origin,extensionItems));assert.equal(transfer.pathname,'/extension');assert.equal(transfer.search,'');
+    const cartItems=extensionCart(decodeURIComponent(transfer.hash.slice(1)));
+    assert.equal((await api(transfer.pathname)).status,200);
+    assert.equal(cartItems[1].unit_price_minor,null);assert.equal(cartItems[1].url,extensionItems[1].url);
     const cartResponse=await api('/api/v1/quotes',{method:'POST',body:JSON.stringify({items:cartItems,delivery:fixtureDelivery,address:'Sample delivery Lagos',product:'Forged summary',quantity:99,total_minor:1})});assert.equal(cartResponse.status,201);const cartRequest=await cartResponse.json();
     const cartQuote=await(await api('/api/v1/quotes?id='+cartRequest.id)).json();assert.equal(cartQuote.product,'Shopping cart · 2 items');assert.equal(cartQuote.quantity,3);assert.equal(cartQuote.items.length,2);assert.equal(cartQuote.total_minor,null);
+    assert.deepEqual(cartQuote.items.map((item:any)=>item.variation),extensionItems.map(item=>item.variation));
     assert.equal(cartQuote.items[0].image,cartItems[0].image);assert.equal(cartQuote.items[0].measurements.basis,'product');
     const shippingSettings={expectedVersion:0,rate_usd:10,method:'higher',divisor:5000,increment_kg:0.5};
     const cartApprove={id:cartQuote.id,expectedVersion:cartQuote.state_version,fx:1600,breakdown:{...payload.breakdown,international:999}};
@@ -206,6 +215,7 @@ test('offline acceptance covers clarification, revisions, checkout, delivery, ca
     const savedCart=await(await api('/api/v1/quotes?id='+cartRequest.id)).json();assert.equal(savedCart.shipping.cost_usd,35);assert.equal(savedCart.shipping.settings.rate_usd,10);assert.equal(savedCart.breakdown.international,35,'server ignores forged international charge');
     assert.equal((await api('/api/v1/accept',{method:'POST',body:JSON.stringify({id:cartQuote.id,revision:1})})).status,200);
     const acceptedCart=await(await api('/api/v1/quotes?id='+cartRequest.id)).json(),cartOrder=await(await api('/api/v1/demo/orders?id='+acceptedCart.order_id)).json();assert.equal(cartOrder.delivery.phone,'+2348012345678');assert.equal(cartOrder.delivery.recipient_name,'Test Recipient');assert.equal(cartOrder.items.length,2);assert.equal(cartOrder.items[0].quantity,2);assert.equal(cartOrder.total_minor,7360000,'server-owned shipping and quotation control the order amount');assert.equal(cartOrder.shipping.cost_usd,35);
+    assert.deepEqual(cartOrder.items.map((item:any)=>item.variation),extensionItems.map(item=>item.variation));
     assert.match(await(await api('/orders/'+cartOrder.id)).text(),/Cart headphones/);
     assert.match(await(await api('/orders/'+cartOrder.id)).text(),/Shipping by weight/);
     const currentCart=await(await api('/api/v1/quotes?id='+cartRequest.id)).json();
@@ -234,6 +244,9 @@ test('offline acceptance covers clarification, revisions, checkout, delivery, ca
       assert.equal(cartState.stage,stage.nextStage);assert.equal(cartState.total_minor,12960000);
       assert.equal(cartState.items.length,2);assert.equal(cartState.items[0].quantity,2);
       assert.equal(cartState.items[0].image,cartItems[0].image);assert.equal(cartState.shipping.cost_usd,70);
+      assert.deepEqual(cartState.items.map((item:any)=>item.variation),extensionItems.map(item=>item.variation));
+      assert.equal(cartState.items[1].url,extensionItems[1].url,'Selected eBay variant survives every delivery stage');
+      assert.equal(cartState.items[1].unit_price_minor,null,'An unknown listing preview is not replaced by an invented price');
     }
     const persisted=JSON.parse(await readFile(file,'utf8'));
     assert.equal(persisted.orders.find((row:{id:string})=>row.id===cartOrder.id).stage,'delivered');

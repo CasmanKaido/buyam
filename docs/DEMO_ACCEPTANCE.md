@@ -1,5 +1,17 @@
 # Demo acceptance — 16 October 2026
 
+## Extension-to-delivery recheck —20October2026
+
+The current extension cart format passed the complete local shopping and sample-fulfilment journey. This pass used synthetic contacts/items/rates in disposable application copies, with external providers disabled. It does not replace the separate Paystack hosted sandbox evidence or certify live payment readiness.
+
+- Expanded `tests/integration/demo.test.ts` to create its two-line cart through the extension's real fragment serializer and website validator. Seller/condition/availability text, selected eBay `var`, quantities, image and product-basis measurements enter the actual quotation routes. Assertions preserve those details and an unknown listing price through quotation, acceptance, revised kg charges, simulated checkout and every delivery stage. Existing duplicate-action, stale-version, cancellation, refund, privacy and saved-total checks remain.
+- Enhanced offline HTTP acceptance passed in17.64s; typecheck passed. No product code changed in this checkpoint.
+- Browser walk-through: fragment confirmation → two-line cart → synthetic delivery details → requested quote with the three-minute estimate → staff kg pricing → customer acceptance → order checkout. Two headphone units at0.75kg rounded to1kg each; a0.3kg case rounded to0.5kg. At the synthetic USD10/kg rate,2.5 billable kg costUSD25. ProductUSD300 + shippingUSD25 + serviceUSD5 atNGN1385/USD producedNGN457,050, consistently shown on quote, checkout and tracking.
+- Simulated failure left the order awaiting payment with retry feedback. Simulated success moved it into the sample purchase queue. Staff recorded purchase, warehouse receipt, dispatch, arrival in Nigeria, out for delivery and delivery through the browser controls. Recording actual shipping costUSD28 left the acceptedUSD25 shipping snapshot andNGN457,050 total unchanged. Reloading the customer view showed Delivered, correct carrier/tracking, both item snapshots and the selected eBay link. Internal purchase/warehouse reference strings were absent from the customer view.
+- Screenshots: `.impeccable/review/shopping-acceptance/delivered.png` (full history) and `delivered-overview.png` (overview), ignored local evidence. This was an in-app-browser desktop check of the website handoff and subsequent flow, not another installed-extension certification, mobile review, real retailer purchase or carrier test.
+
+The disposable browser fixture/server and HTTP fixture were removed after verification. Main demo records, business rates, environment credentials and installed Chrome cart were not changed. No payment provider, email or product-extraction call was made. Current outstanding work includes installed browser restart/concurrent-tab acceptance, hosted callback/webhook delivery, real merchant configuration, deployment and a supervised pilot; see newer BUILD_PLAN entries for implemented work beyond the historical milestones below.
+
 The local demo passes the tested shopping and operations journeys. This checkpoint covers simulated transactions and local persistence. Supabase reconnection, real payments, purchases and shipping remain paused.
 
 ## Core journey recheck — 17 October 2026

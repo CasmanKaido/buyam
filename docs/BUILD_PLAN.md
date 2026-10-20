@@ -448,3 +448,10 @@ The extension now requires renewed review when listing price/currency changes be
 - [x] Featured seller/condition and explicit availability fill the existing editable options snapshot and persist through the existing cart/handoff path. Missing, ambiguous, recommendation-only and mismatched-offer details stay unknown. Existing price, staff review and shipping-weight rules retained.
 - [x] Actual Chrome Amazon/eBay examples auto-filled the expected seller/condition/stock; eBay Add retained details. Extra test line removed.142 unit tests,10 extension tests, typecheck, bundle/syntax and21 browser DOM fixtures passed. See `EXTENSION.md` for scope and the final native reload approval-review block.
 - [ ] Broader retailer layouts, full browser restart, simultaneous installed-tab writes and the complete extension-to-test-payment journey remain separate acceptance work.
+
+## Extension cart through sample delivery —20October2026
+
+- [x] Enhanced offline HTTP acceptance now starts from the extension fragment serializer/website cart validator. Captured offer details, selected eBay variant, quantities and unknown listing price survive approval, revision, simulated checkout and every delivery milestone. Complete regression passed in17.64s; typecheck passed.
+- [x] Disposable browser journey passed handoff confirmation, delivery form, three-minute review estimate, staff kg pricing, acceptance, simulated failure/retry/success, purchase, warehouse, dispatch and delivery. Customer amount stayedNGN457,050; recording a different actual shipping cost did not alter the accepted quote. Internal fulfilment references remained hidden. Evidence and exact calculation in `DEMO_ACCEPTANCE.md`.
+- [x] Both temporary application copies removed; main records/rates and real providers untouched. No UI or product-code changes.
+- [ ] This completes local simulated checkout acceptance for extension-formatted items. Hosted Paystack/webhook and production readiness checks, installed Chrome restart/concurrent writes, broader retailer coverage and supervised pilot remain.
