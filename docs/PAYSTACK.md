@@ -23,6 +23,8 @@ If checkout initialization fails before its URL reaches the browser, only the un
 
 ## Callback and webhook
 
+Vercel was selected for staging on20October2026. Follow [the staging setup](VERCEL_STAGING.md) for environment isolation, stable callback origin, Supabase redirects and the remaining real-provider webhook check. Local build/HTTP checks do not establish a deployed endpoint.
+
 - Initialization/status/verification: `/api/v1/payments/paystack`
 - Browser return: `/payments/paystack/return`
 - Webhook: `/api/v1/payments/paystack/webhook`

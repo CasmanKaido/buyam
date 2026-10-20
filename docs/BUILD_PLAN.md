@@ -455,3 +455,11 @@ The extension now requires renewed review when listing price/currency changes be
 - [x] Disposable browser journey passed handoff confirmation, delivery form, three-minute review estimate, staff kg pricing, acceptance, simulated failure/retry/success, purchase, warehouse, dispatch and delivery. Customer amount stayedNGN457,050; recording a different actual shipping cost did not alter the accepted quote. Internal fulfilment references remained hidden. Evidence and exact calculation in `DEMO_ACCEPTANCE.md`.
 - [x] Both temporary application copies removed; main records/rates and real providers untouched. No UI or product-code changes.
 - [ ] This completes local simulated checkout acceptance for extension-formatted items. Hosted Paystack/webhook and production readiness checks, installed Chrome restart/concurrent writes, broader retailer coverage and supervised pilot remain.
+
+## Vercel staging preparation —20October2026
+
+The user selected Vercel. Staging remains Paystack TEST only, with email and background imports paused. The repository now excludes local credentials, demo data, review evidence and generated extension builds from CLI deployment uploads; Vercel project metadata is Git-ignored. `VERCEL_STAGING.md` records project/environment settings, exact callback-origin requirements, database-isolation limits and independent hosted webhook verification.
+
+- [x] Node24.13.1 production build and its TypeScript checks passed. Existing isolated production Auth/ownership/Paystack signature, duplicate-event and verification regression passed. Read-only Supabase Auth/schema readiness passed without record reads or mutations.22 browser JavaScript files contained none of the configured server-secret values.
+- [ ] Vercel account sign-in/project/environment configuration and hosted deployment remain pending. CLI64.7.0 rejected its existing token. The in-app dashboard/import screen was reached, then the user session returned to sign-in. No repository connection, secret upload, Vercel project, protection change, payment or Paystack dashboard change was confirmed in this checkpoint.
+- [ ] Verify the actual staging hostname and hosted webhook reachability, then perform supervised Paystack TEST delivery/replay acceptance. GitHub hosted Actions remains separately blocked by account billing/spending limits.

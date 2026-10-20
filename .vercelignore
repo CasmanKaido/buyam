@@ -1,0 +1,15 @@
+# Configure hosted credentials in Vercel; never upload local environment files.
+.env*
+.git/
+.next/
+node_modules/
+.vercel/
+.buyam/
+.impeccable/
+.agents/
+.codex/
+.DS_Store
+*.tsbuildinfo
+*.tar.gz
+extension/unpacked/
+extension/buyam-extension.zip
