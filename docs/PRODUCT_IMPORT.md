@@ -51,3 +51,17 @@ Direct Amazon HTML was HTTP200 but did not produce usable product data; direct e
 Run `npm run test:imports:live -- PROJECT_REF` for direct reads or append `--provider` for at most three paid extraction attempts within the shared budget. It creates no users/quotes/orders, sends no email and takes no payments. Only temporary randomly scoped quota rows are removed; global import/provider counters remain for truthful spend accounting. Reports in ignored `.buyam/product-import-live.json` contain only selected public product fields and HTTP diagnostics, never credentials or raw provider responses. The initial report is retained locally as `.buyam/product-import-live-before-evidence.json`.
 
 A representative package-bearing listing, additional categories, installed-extension comparisons and broader variant coverage remain to be tested. Durable background retrieval is still pending.
+
+## Staging diagnosis —23October2026 (Lagos)
+
+The hosted flow check returned manual fallback for the Amazon and eBay headphone samples. Read-only Vercel inspection confirmed no `FIRECRAWL_API_KEY` in buyam-staging and an existing extraction budget setting; the staging deployment was deliberately provisioned with budget0. Do not change unrelated payment/email/worker settings to resolve imports.
+
+A fresh local `test:imports:live -- sdrdbhqndbhzzjglyevt --provider` completed three bounded, quota-accounted provider attempts with the existing local key. It returned:
+
+- Amazon `B09XS7JWHH`: Sony WH-1000XM5, image, Black option and USD199.99 preview.
+- eBay `257203712796`: Sony WH-1000XM5, image, Black option and USD132.60 preview.
+- eBay `187451807882?var=695331286840`: shirt title/image, selected M/Royal and exact option URL; price remained unknown.
+
+No sample supplied corroborated weight/dimensions. Staff-confirmed package measurements remain mandatory; neither these prices nor inferred item weights may become purchase promises. Direct Amazon returned200 without usable parsed data and eBay returned403; all retained details came from the provider. The small live sample is not universal coverage. Eighteen importer/quota regressions passed. Temporary quota subjects were cleaned up; global attempt counters remain, with no users, quotes, orders, emails or payments created.
+
+Prepared next step: add the local extraction key as a server-only secret to this Vercel project's Production environment, change its global cap from0 to10 provider attempts/day and redeploy; then repeat a hosted lookup. Each attempt may consume multiple provider credits. **This credential transfer and hosted activation have not been approved or performed.** Keep jobs, scheduled recovery, email and live payments paused. Reverting the cap to0 stops further provider attempts without disabling direct/manual entry.
