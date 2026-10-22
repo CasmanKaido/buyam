@@ -514,3 +514,8 @@ The user selected Vercel. Staging remains Paystack TEST only, with email and bac
 - [x] Hosted NGN100 TEST checkout independently saved webhook success before customer sign-in. Two exact provider event resends each reached a fresh Delivered / HTTP200 result; one receipt remained byte-for-byte unchanged in the checked fields, the original order document was unchanged, and no test fulfilment run was created. Supersedes prior provider replay blocker.
 - [x] Runner uses exact transaction-filtered event selection, handles resend counter resets via fresh delivery timestamps, checks all order receipts and safely cleans up on terminal timeout.148 units, TypeScript and the full actual replay acceptance passed; independent zero counts confirmed disposable-data cleanup. See [evidence](PAYMENT_RECOVERY.md).
 - [x] User explicitly chose recovery prepared but paused. No cron secret, scheduled job or live payment access was added. Owner browser access, email and remaining pilot readiness checks remain separate.
+
+## Hosted journey recheck —22October2026
+
+- [x] Clean hosted cart → measured quote → accepted revision → actual Paystack TEST checkout → simulated Delivered journey passed, with customer/staff browser confirmation. Runner exited0 and independent counts confirmed fixture cleanup. Real orders stayed unpaid; business settings were retained.
+- [ ] Real retailer imports returned manual fallback on both tested links. Automatic estimate pricing has no saved configuration. Customer/owner dashboard wording and workspace discovery need correction. These prevent claiming a fully automatic buying flow. See [test evidence and remaining gaps](STAGING_FLOW_CHECK.md).
