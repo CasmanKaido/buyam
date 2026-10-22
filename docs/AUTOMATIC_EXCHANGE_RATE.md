@@ -26,3 +26,11 @@ Each cart item now has **Read listing again**. It uses the same authenticated, q
 122 unit tests passed, including wrong-direction/missing/future/stale/discontinued feed cases, exact addition arithmetic, invalid additions, snapshot validation, paused expired snapshots and provider failures. Production build/typecheck and protected API regression passed. Real Supabase tests verified automatic saves, server rejection of a forged reference, owner addition, attributed exact NGN estimates, invalid additions and pause, alongside the full existing multi-account journey.
 
 Browser tests used disposable synthetic items/packages/allowances with a real public reference. The observed ₦1,332.35 reference + ₦5 produced ₦1,337.35/USD and an ₦80,241 cart estimate. Reread cancel preserved the original line; save replaced one line and retained two units. Desktop/mobile Impeccable review returned ship with no material fixes. No paid product extraction, email or live payment was used in these browser checks.
+
+## Hosted readiness recheck —23October2026
+
+The user selected the latest automatic reference. A read-only feed check and the deployed staff endpoint both returned USD/NGN1334.416429 (rounded reference1334.42), published22October at00:02:31UTC and valid until23October01:35:41UTC under the existing freshness policy. This is a historical observation, not a fixed business exchange rate. Twelve focused rate/estimate/staff-pricing tests passed, including stale-feed rejection, exact addition arithmetic and fixed accepted quote amounts.
+
+A disposable verified customer received403 from the hosted rate endpoint; granting the temporary staff role allowed the same endpoint to return a current valid feed. The pricing endpoint confirmed no saved rules. The temporary role/account were removed. No pricing mutation, email, extraction or payment was performed by this check.
+
+The reference alone cannot enable full delivered estimates: the current pricing form requires explicit markup, service fee and delivery/customs allowances. The user's earlier NGN5 was illustrative. Confirmation of either actual business fees or explicit zero extras for staging remains pending; do not silently save zero charges. Verified package records are still needed even after pricing is configured.
