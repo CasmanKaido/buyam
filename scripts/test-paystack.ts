@@ -30,8 +30,9 @@ const password='BuyAm-Checkout-QA-2026!';
 const quoteId=randomUUID(),orderId=randomUUID();let userId:string|undefined,app:ReturnType<typeof spawn>|undefined,fixture:string|undefined;
 let failed=false,stage='temporary account';
 try{
- const user=await service.auth.admin.createUser({email,password,email_confirm:true,user_metadata:{buyam_test:marker}});assert.ok(!user.error&&user.data.user);userId=user.data.user.id;
- const customer=createClient(url,publicKey,{auth:{persistSession:false,autoRefreshToken:false}}),login=await customer.auth.signInWithPassword({email,password});assert.ok(login.data.session&&!login.error);const jwt=login.data.session.access_token;
+ const user=await service.auth.admin.createUser({email,password,email_confirm:true,user_metadata:{buyam_test:marker}});if(user.error)throw new Error(`Fixture Auth returned HTTP ${user.error.status??500}`);assert.ok(user.data.user);userId=user.data.user.id;
+ stage='temporary account sign-in';
+ const customer=createClient(url,publicKey,{auth:{persistSession:false,autoRefreshToken:false}}),login=await customer.auth.signInWithPassword({email,password});if(login.error)throw new Error(`Fixture Auth returned HTTP ${login.error.status??500}`);assert.ok(login.data.session);const jwt=login.data.session.access_token;
  const at=new Date().toISOString(),expires=new Date(Date.now()+86400000).toISOString(),breakdown={product:1,usDelivery:0,international:0,customs:0,localDelivery:0,service:0};
  const q={id:quoteId,customer_id:userId,email,product:'QA Paystack sandbox · no physical purchase',url:'https://www.amazon.com/dp/BUYAMTEST',quantity:1,variation:'Sandbox test only',address:'Synthetic test address, Lagos',access_hash:'0'.repeat(64),status:'accepted',revision:1,state_version:2,accepted_revision:1,accepted_at:at,approved_at:at,expires_at:expires,fx:100,total_minor:10000,breakdown,revisions:[{revision:1,breakdown,fx:100,total_minor:10000,approved_at:at,expires_at:expires,reason:'Sandbox fixture',accepted_at:at,superseded_at:null}]};
  assert.equal((await service.from('quotes').insert(q)).error,null);
@@ -75,33 +76,46 @@ try{
  stage='server verification';const verification=await api('/api/v1/payments/paystack',{action:'verify',reference:initialized.reference});assert.equal(verification.status,200);const receipt=await verification.json();assert.equal(receipt.status,'success');assert.equal(receipt.amount_minor,10000);assert.equal(receipt.test,true);
  const persisted=await service.from('orders').select('document').eq('id',orderId).single();assert.equal(persisted.data?.document.payment,'not_started');assert.equal(persisted.data?.document.stage,'awaiting_payment');
  if(replay){
-  stage='provider TEST event replay';
+  stage='provider TEST event selection';
   const provider=async(path:string,body?:unknown)=>{
    const response=await fetch(`https://api.paystack.co/${path}`,{method:body?'POST':'GET',headers:{Authorization:`Bearer ${paystackKey()}`,'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{}),redirect:'error',signal:AbortSignal.timeout(10000)});
    const result=await response.json();if(!response.ok||result.status!==true)throw new Error(`Event API returned HTTP ${response.status}`);return result.data;
   };
   const before=await service.from('paystack_test_payments').select('reference,status,provider_id,verified_at').eq('reference',initialized.reference).single();assert.equal(before.error,null);assert.ok(before.data?.provider_id);
-  const event=await provider(`integration/webhooks/events/lookup?reference=${encodeURIComponent(before.data.provider_id)}`);
+  // The exact transaction filter and event detail are documented alternatives
+  // to lookup, which returned HTTP429 for this integration during acceptance.
+  const events=await provider(`integration/webhooks/events?category=transactions&event_type=charge.success&category_row_id=${encodeURIComponent(before.data.provider_id)}&limit=5`);
+  assert.ok(Array.isArray(events)&&events.length===1,'Expected exactly one event for this TEST transaction');
+  assert.match(events[0]._id,/^[a-f0-9]{24}$/);
+  const event=await provider(`integration/webhooks/events/${events[0]._id}`);
   assert.equal(event.domain,'test');assert.equal(event.event_name,'charge.success');assert.equal(event.event_payload?.data?.reference,initialized.reference);
   assert.equal(event.webhook_url,`${hostedOrigin}/api/v1/payments/paystack/webhook`);assert.match(event._id,/^[a-f0-9]{24}$/);
   let previous=event;
   for(let i=0;i<2;i++){
+   stage=`provider TEST resend ${i+1} acceptance`;
    const accepted=await provider('integration/webhooks/events/resend',{ids:[event._id]});assert.equal(accepted.count,1);assert.equal(accepted.failed,0);
+   stage=`provider TEST resend ${i+1} delivery`;
    let delivered=false;
-   for(let attempt=0;attempt<20;attempt++){
+   for(let attempt=0;attempt<10;attempt++){
     const current=await provider(`integration/webhooks/events/${event._id}`);
-    if((current.updatedAt!==previous.updatedAt||current.trial_count>previous.trial_count)&&current.status==='Delivered'&&Number(current.response_code)===200){previous=current;delivered=true;break}
-    await new Promise(resolve=>setTimeout(resolve,1000));
+    // Explicit resend resets trial_count. Require a newly timestamped successful
+    // delivery of the exact event instead of assuming the counter is monotonic.
+    if(current._id===event._id&&current.domain==='test'&&current.event_payload?.data?.reference===initialized.reference&&Date.parse(current.updatedAt)>Date.parse(previous.updatedAt)&&current.status==='Delivered'&&current.status_detail==='delivered'&&Number(current.response_code)===200){previous=current;delivered=true;break}
+    await new Promise(resolve=>setTimeout(resolve,3000));
    }
    assert.ok(delivered,'Provider replay delivery was not confirmed');
-   const after=await service.from('paystack_test_payments').select('reference,status,provider_id,verified_at').eq('reference',initialized.reference);
+   stage=`provider TEST resend ${i+1} receipt invariants`;
+   const after=await service.from('paystack_test_payments').select('reference,status,provider_id,verified_at').eq('order_id',orderId);
    assert.equal(after.error,null);assert.deepEqual(after.data,[before.data],'Provider replay changed or duplicated the saved receipt');
+   const journeys=await service.from('test_order_runs').select('id').eq('source_order_id',orderId);assert.equal(journeys.error,null);assert.deepEqual(journeys.data,[],'Replay created a test fulfilment journey');
+   console.log(`PASS Provider resend ${i+1}: newly timestamped Delivered / HTTP200; one unchanged receipt; no test fulfilment.`);
   }
-  const original=await service.from('orders').select('document').eq('id',orderId).single();assert.equal(original.data?.document.payment,'not_started');assert.equal(original.data?.document.stage,'awaiting_payment');
+  const original=await service.from('orders').select('document').eq('id',orderId).single();assert.equal(original.error,null);assert.deepEqual(original.data?.document,persisted.data?.document,'Replay changed the original order');
   console.log('PASS Two provider-requested TEST event resends delivered HTTP200; one unchanged receipt and original unpaid order.');
  }
  console.log('PASS Real Paystack sandbox checkout verified at saved NGN amount; real fulfilment remains blocked.');
-}catch(error){failed=true;console.error(`FAIL Sandbox check at ${stage}; ${error instanceof Error&&/^Event API returned HTTP [1-5]\d{2}$/.test(error.message)?error.message+'; ':''}provider details and credentials suppressed.`)}finally{
+}catch(error){failed=true;console.error(`FAIL Sandbox check at ${stage}; ${error instanceof Error&&/^(Event API|Fixture Auth) returned HTTP [1-5]\d{2}$/.test(error.message)?error.message+'; ':''}provider details and credentials suppressed.`)}finally{
+ process.stdin.pause();
  app?.kill('SIGTERM');if(app&&app.exitCode===null)await once(app,'exit');if(fixture)await rm(fixture,{recursive:true,force:true});
  let cleanupFailed=false;
  const runs=await service.from('test_order_runs').select('id').eq('source_order_id',orderId);if(runs.error)cleanupFailed=true;

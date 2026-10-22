@@ -158,3 +158,7 @@ Optional private product jobs now support idempotent submission, customer-scoped
 ## Payment recovery —20October2026
 
 Staff can inspect private TEST receipts at `/admin/payments`. Bounded recovery verifies pending Paystack transactions with leases, backoff and explicit review after retry exhaustion.148 units, build, protected API, real database checks and desktop/phone UI review passed. Hosted scheduling awaits its server-only secret approval; provider-requested replay remains unverified after HTTP429. See [operation and limits](docs/PAYMENT_RECOVERY.md).
+
+## Provider replay acceptance —22October2026
+
+Actual Paystack TEST webhook replay now passes: two provider resends, one unchanged receipt, unchanged unpaid order and no fulfilment duplication. The scoped runner handles Paystack's resend counter reset;148 units and TypeScript passed, and temporary records were removed. Automatic recovery remains paused by user choice. See [payment evidence](docs/PAYMENT_RECOVERY.md).

@@ -508,3 +508,9 @@ The user selected Vercel. Staging remains Paystack TEST only, with email and bac
 - [x] Staff Payments screen/API provide status, recovery context, exact filters, pagination and private projection.148 units, typecheck, isolated production build/HTTP regression and real Supabase/API privacy/filter checks passed. Scoped desktop/phone UI finish review: ship, no required fixes.
 - [x] Another actual NGN100 TEST checkout independently saved incoming webhook success before explicit verification. All disposable records and identities removed; independent zero counts confirmed cleanup.
 - [ ] Hosted schedule secret/activation awaits user confirmation; checked-in cron configuration is empty. Provider event lookup returned HTTP429; actual provider resend remains unverified. No live payments, purchases or emails enabled. See [operation and evidence](PAYMENT_RECOVERY.md).
+
+## Real Paystack event replay —22October2026
+
+- [x] Hosted NGN100 TEST checkout independently saved webhook success before customer sign-in. Two exact provider event resends each reached a fresh Delivered / HTTP200 result; one receipt remained byte-for-byte unchanged in the checked fields, the original order document was unchanged, and no test fulfilment run was created. Supersedes prior provider replay blocker.
+- [x] Runner uses exact transaction-filtered event selection, handles resend counter resets via fresh delivery timestamps, checks all order receipts and safely cleans up on terminal timeout.148 units, TypeScript and the full actual replay acceptance passed; independent zero counts confirmed disposable-data cleanup. See [evidence](PAYMENT_RECOVERY.md).
+- [x] User explicitly chose recovery prepared but paused. No cron secret, scheduled job or live payment access was added. Owner browser access, email and remaining pilot readiness checks remain separate.

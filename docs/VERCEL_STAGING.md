@@ -89,3 +89,7 @@ The hosted checkout runner exited0 after removing the tracked synthetic users, r
 ## Payment recovery preparation —20October2026
 
 The bounded TEST recovery endpoint and staff Payments view are implemented and verified locally/against disposable database fixtures. Scheduler-secret approval remains pending; `vercel.json` contains no active jobs. This preserves the earlier no-background-worker boundary. The optional scoped provider replay runner reached HTTP429 at event lookup; no successful provider resend is claimed. See [current setup and evidence](PAYMENT_RECOVERY.md).
+
+## Provider-requested webhook replay passed —22October2026
+
+The scoped hosted Paystack runner completed two actual resends of one successful TEST event. Both were confirmed Delivered/HTTP200 with fresh timestamps; BuyAm retained one unchanged receipt, an unchanged unpaid order and no fulfilment journey. Customer browser receipt visibility and independent fixture cleanup were confirmed. This supersedes earlier replay-pending notes; see [full evidence and runner contract](PAYMENT_RECOVERY.md). Automatic recovery remains paused by the user's explicit choice; no scheduler configuration or secret changed.
