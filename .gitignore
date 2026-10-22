@@ -9,6 +9,8 @@ node_modules/
 .buyam/
 
 extension/unpacked/
+extension/staging/
+extension/releases/
 extension/buyam-extension.zip
 
 # Local browser evidence and design-tool cache; keep briefs and design rules.

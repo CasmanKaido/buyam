@@ -15,6 +15,7 @@
     "test:paystack": "node --env-file=.env.local --experimental-strip-types scripts/test-paystack.ts",
     "test:staging": "node --env-file=.env.local --experimental-strip-types scripts/test-staging.ts",
     "build:extension": "node scripts/build-extension.mjs",
+    "package:extension:staging": "node scripts/package-extension-staging.mjs",
     "preview:extension": "node scripts/preview-extension.mjs",
     "preview:recovery": "node --experimental-strip-types scripts/preview-submission-recovery.ts",
     "mail:deliver": "node --env-file-if-exists=.env.local --experimental-strip-types scripts/deliver-mail.ts",

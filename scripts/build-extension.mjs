@@ -1,8 +1,11 @@
 import {readFile,writeFile,mkdir,copyFile} from 'node:fs/promises';
 import {appOrigin} from '../extension/src/core.mjs';
-const out=new URL('../extension/unpacked/',import.meta.url),src=new URL('../extension/src/',import.meta.url);
+const args=process.argv.slice(2);
+if(args.length&&!(args.length===1&&args[0]==='--staging'))throw new Error('Use --staging or no build arguments.');
+const staging=args[0]==='--staging';
+const out=new URL(staging?'../extension/staging/':'../extension/unpacked/',import.meta.url),src=new URL('../extension/src/',import.meta.url);
 await mkdir(out,{recursive:true});
-const origin=appOrigin(process.env.BUYAM_EXTENSION_ORIGIN||'http://127.0.0.1:3100');
+const origin=appOrigin(staging?'https://buyam-staging.vercel.app':process.env.BUYAM_EXTENSION_ORIGIN||'http://127.0.0.1:3100');
 const matches=['https://www.amazon.com/*','https://amazon.com/*','https://www.ebay.com/*','https://ebay.com/*'];
 const manifest={manifest_version:3,name:'BuyAm — Shop US stores',version:'0.1.0',description:'Add Amazon and eBay products to a BuyAm cart and request delivery to Nigeria.',permissions:['storage'],background:{service_worker:'background.mjs',type:'module'},action:{default_popup:'popup.html',default_title:'Your BuyAm cart'},options_page:'options.html',content_scripts:[{matches,js:['content.js'],run_at:'document_idle'}],web_accessible_resources:[{resources:['inter.ttf'],matches}],content_security_policy:{extension_pages:"script-src 'self'; object-src 'none'"}};
 await writeFile(new URL('manifest.json',out),JSON.stringify(manifest,null,2));

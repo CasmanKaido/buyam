@@ -531,3 +531,8 @@ The user selected Vercel. Staging remains Paystack TEST only, with email and bac
 - [x] Unpaid account summaries direct users to the order's payment status/available checkout options without falsely saying checkout is disconnected; no live payment is due. Live owner shipping rates say **Saved shipping rules**; local demo rates remain labelled illustrative.
 - [x] Production build, TypeScript and148 units passed. With explicit browser-test approval, disposable owner/staff/customer sign-ins verified both destinations, reciprocal navigation, customer shortcut absence and direct staff-access denial. Desktop/mobile inspection confirmed the owner switch and saved shipping label;390px account had no horizontal overflow. No orders, payments or pricing mutations were performed. Temporary accounts/roles were removed; captures remain ignored local evidence under `.impeccable/review/workspace-clarity/`.
 - [ ] User chose to wait for actual fee amounts. Business estimate pricing remains unset; automatic rate-feed readiness does not enable cart estimates by itself.
+
+## Private staging extension package —23October2026
+
+- [x] Separate hosted-origin build/package command preserves the existing local unpacked build. Fixed staging target, explicit16-file archive, integrity check, checksum and unexpected-file refusal passed, alongside bundle syntax and10 extension tests. A conflicting local origin cannot change the staging target. Generated artifacts stay ignored; no installation, settings or stored carts changed.
+- [ ] Actual installed staging handoff, restart/concurrent-tab acceptance and hosted extension-to-payment journey remain separate. See [package instructions and limits](EXTENSION.md).

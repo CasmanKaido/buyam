@@ -25,6 +25,18 @@ For a hosted private test build, run `BUYAM_EXTENSION_ORIGIN=https://your-actual
 
 This is an unpacked development build, not a Chrome Web Store release. Chrome Android does not support this extension; the BuyAm website remains mobile friendly. Edge compatibility has not been tested.
 
+## Private staging package
+
+Run `npm run package:extension:staging` on macOS/Linux with `zip` and `unzip` available. It builds a separate `extension/staging/` folder and creates `extension/releases/buyam-staging-extension.zip` plus its `.sha256` checksum. The existing `extension/unpacked/` build is untouched. Both output folders are ignored by Git.
+
+The package defaults to `https://buyam-staging.vercel.app` regardless of a local `BUYAM_EXTENSION_ORIGIN` override. Unzip it and use Chrome's **Load unpacked** with the extracted folder containing `manifest.json`. The generated `extension/staging/` folder can also be loaded directly. This is an unpacked private test package, not a signed or published Web Store release. No installation or browser setting changes are performed by the packaging command.
+
+An existing extension installation's saved website address takes precedence over a rebuilt default. If it still opens localhost, open its **Extension options** and save `https://buyam-staging.vercel.app`; carts are preserved. Review the destination before continuing. Do not install multiple BuyAm builds on the same store page during a test: overlapping content scripts can show duplicate panels.
+
+Packaging validates the fixed staging destination, storage-only permission and exact Amazon/eBay site matches. It archives an explicit16-file list and refuses unexpected files before creating a new ZIP. No environment files, API keys, local carts, node_modules or review captures are included. The ZIP is integrity-checked and a SHA256 checksum is written. These checks establish package contents, not installed-browser or Web Store certification.
+
+On23October2026, package integrity, bundle syntax and all10 extension tests passed. A deliberate non-secret `.env` fixture blocked packaging and left the previous verified ZIP unchanged; the fixture was removed. A conflicting local build origin could not override staging, and a synthetic handoff resolved to the hosted `/extension` path with items only in the fragment. The installed Chrome build/settings/cart were not changed. Full browser restart, simultaneous installed-tab writes, broader retailer coverage and hosted extension-to-payment acceptance remain outstanding.
+
 ## Preview without installation
 
 `npm run preview:extension` serves `http://127.0.0.1:3180` with an explicitly labelled illustrative store fixture. It runs the same UI and extraction modules as the extension, with an isolated local preview-cart adapter. Its Continue action navigates to BuyAm in the same tab; installed Chrome uses `chrome.tabs.create` to open a new tab. The preview does not claim actual browser extension permissions or actual store compatibility.
