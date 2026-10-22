@@ -93,3 +93,9 @@ The bounded TEST recovery endpoint and staff Payments view are implemented and v
 ## Provider-requested webhook replay passed —22October2026
 
 The scoped hosted Paystack runner completed two actual resends of one successful TEST event. Both were confirmed Delivered/HTTP200 with fresh timestamps; BuyAm retained one unchanged receipt, an unchanged unpaid order and no fulfilment journey. Customer browser receipt visibility and independent fixture cleanup were confirmed. This supersedes earlier replay-pending notes; see [full evidence and runner contract](PAYMENT_RECOVERY.md). Automatic recovery remains paused by the user's explicit choice; no scheduler configuration or secret changed.
+
+## Approved extraction activation —23October2026
+
+The user approved adding the existing local `FIRECRAWL_API_KEY` as a server-only Secret in this project's Production environment, raising `FIRECRAWL_DAILY_LIMIT` from0 to10 attempts/day and redeploying. Deployment `5iVhfrFJhbcyhct2FJwLLQkzetCL` reached Ready on source2451dda and serves the stable staging domain. This supersedes only the initial extraction-key/budget0 setup above. Background import jobs, email, live payments and scheduled recovery remain paused.
+
+Two actual browser lookups returned Amazon/eBay item previews; Amazon price populated, eBay price remained pending, and neither supplied validated measurements. Adding both to the cart and refreshing retained the safe preview/unknown-price state. Test cart/account cleanup passed with independent zero account/quota counts. See [evidence, limits and rollback](PRODUCT_IMPORT.md). A10-attempt limit is not a10-credit limit; each provider call can consume multiple credits.

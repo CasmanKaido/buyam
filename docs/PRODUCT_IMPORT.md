@@ -64,4 +64,14 @@ A fresh local `test:imports:live -- sdrdbhqndbhzzjglyevt --provider` completed t
 
 No sample supplied corroborated weight/dimensions. Staff-confirmed package measurements remain mandatory; neither these prices nor inferred item weights may become purchase promises. Direct Amazon returned200 without usable parsed data and eBay returned403; all retained details came from the provider. The small live sample is not universal coverage. Eighteen importer/quota regressions passed. Temporary quota subjects were cleaned up; global attempt counters remain, with no users, quotes, orders, emails or payments created.
 
-Prepared next step: add the local extraction key as a server-only secret to this Vercel project's Production environment, change its global cap from0 to10 provider attempts/day and redeploy; then repeat a hosted lookup. Each attempt may consume multiple provider credits. **This credential transfer and hosted activation have not been approved or performed.** Keep jobs, scheduled recovery, email and live payments paused. Reverting the cap to0 stops further provider attempts without disabling direct/manual entry.
+Prepared next step was to add the local extraction key as a server-only secret to this Vercel project's Production environment, change its global cap from0 to10 provider attempts/day and redeploy; then repeat a hosted lookup. Each attempt may consume multiple provider credits. The user subsequently approved this specific setup; see the activation result below. Reverting the cap to0 stops further provider attempts without disabling direct/manual entry.
+
+## Approved hosted activation —23October2026
+
+With explicit user approval, `FIRECRAWL_API_KEY` was saved as a Secret for buyam-staging's Production environment only, and `FIRECRAWL_DAILY_LIMIT` was changed to10. No public-prefixed secret, unrelated project access, worker, schedule, email or live payment activation was added.
+
+Deployment `5iVhfrFJhbcyhct2FJwLLQkzetCL`, source2451dda, reached Ready and became current for `https://buyam-staging.vercel.app`. Its unique hostname is `buyam-staging-7a52kwqks-cassidyladdens-projects.vercel.app`.
+
+A disposable verified customer's normal shop form performed two hosted reads. Amazon returned the Sony name/image, Black option and USD199.99 preview. eBay returned the Sony name/image, Black/Used options and availability, with price unknown in this particular read. Both could be added to the cart and survived page refresh; the unknown eBay price remained **Price pending**, making the combined subtotal **To be confirmed**. No corroborated measurements were returned. This verifies hosted activation and partial extraction, not universal retailer/price/weight coverage. No additional retries were made to obtain a preferred result.
+
+The temporary cart was emptied through the UI. The test account and account-scoped quota rows were removed; global paid-attempt counters remain for cost accounting. No quotation, order, payment or email was created. Local ignored evidence is under `.impeccable/review/import-activation/`. Business FX/markup setup and the other gaps in STAGING_FLOW_CHECK.md remain outstanding.

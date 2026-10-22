@@ -519,3 +519,8 @@ The user selected Vercel. Staging remains Paystack TEST only, with email and bac
 
 - [x] Clean hosted cart → measured quote → accepted revision → actual Paystack TEST checkout → simulated Delivered journey passed, with customer/staff browser confirmation. Runner exited0 and independent counts confirmed fixture cleanup. Real orders stayed unpaid; business settings were retained.
 - [ ] Real retailer imports returned manual fallback on both tested links. Automatic estimate pricing has no saved configuration. Customer/owner dashboard wording and workspace discovery need correction. These prevent claiming a fully automatic buying flow. See [test evidence and remaining gaps](STAGING_FLOW_CHECK.md).
+
+## Hosted extraction activation —23October2026
+
+- [x] User approved server-only Firecrawl setup,10 provider attempts/day and staging redeployment. New deployment reached Ready; two normal browser lookups populated Amazon/eBay product previews and survived cart refresh. Amazon price was retained; eBay price and all measurements remained unknown on these reads. Disposable cart/account cleanup completed. See [activation evidence and limits](PRODUCT_IMPORT.md).
+- [ ] Broader listing/variant/price/weight coverage, automatic business FX/markup configuration and dashboard clarity remain separate work. Extraction activation does not enable jobs, email, live payments or scheduled recovery.
