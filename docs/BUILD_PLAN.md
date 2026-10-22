@@ -536,3 +536,8 @@ The user selected Vercel. Staging remains Paystack TEST only, with email and bac
 
 - [x] Separate hosted-origin build/package command preserves the existing local unpacked build. Fixed staging target, explicit16-file archive, integrity check, checksum and unexpected-file refusal passed, alongside bundle syntax and10 extension tests. A conflicting local origin cannot change the staging target. Generated artifacts stay ignored; no installation, settings or stored carts changed.
 - [ ] Actual installed staging handoff, restart/concurrent-tab acceptance and hosted extension-to-payment journey remain separate. See [package instructions and limits](EXTENSION.md).
+
+## Starting estimate fees and recovery feedback —23October2026
+
+- [x] User authorized choosing starting figures with the latest reference. Saved owner-attributed pricing version1: automatic USD/NGN, zero markup,5% product service fee, USD5 US delivery/USD10 customs/USD5 local delivery per-cart allowances,10-minute lifetime. Shipping staysUSD0.50/kg actual with0.5kg rounding. Readback/history and a calculation-only example passed. These are provisional allowances, not carrier costs or final policies; exact verified packages and fresh prices remain prerequisites. See CART_ESTIMATES.md.
+- [x] Recovery feedback now distinguishes missing/mismatched browser verification from invalid links, opens the reset form with same-browser/newest-email instructions, and explains sender restrictions/email limits without leaking provider messages or account existence. No authentication bypass, email send, password change or template modification is introduced. Delivered recovery and custom sender setup remain unverified.

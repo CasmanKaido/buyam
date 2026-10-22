@@ -100,6 +100,14 @@ Public request throttling, CAPTCHA, scheduled email retries, live quote email co
 
 References: [Supabase Next.js server-side clients](https://supabase.com/docs/guides/auth/server-side/creating-a-client?framework=nextjs), [password authentication and recovery](https://supabase.com/docs/guides/auth/passwords).
 
+## Recovery feedback —23October2026
+
+The real owner recovery attempt exposed `bad_code_verifier`, while the page described every failure as an expired link. The callback now maps known browser-flow errors (including the SDK's missing-verifier error) to a fixed browser-mismatch screen. It opens password reset directly and explains requesting one link and opening only the newest email in the same browser. Invalid/expired tokens keep the invalid-link screen. No code, verifier, provider body or arbitrary query text is rendered.
+
+Reset sends distinguish provider email/request limits and the built-in sender's unauthorized-address restriction from generic failure, without confirming account existence or echoing provider messages. No automatic retry, email send or password update is added. This is recovery guidance hardening, not a fix for cross-device PKCE or an email delivery guarantee. Custom SMTP/domain setup, link-scanner protection and delivered recovery acceptance remain launch gates.
+
+150 units, TypeScript, production build and isolated production Auth/API regression passed. The route test reproduces a callback without its browser verifier and checks its fixed destination, no-store and no-referrer headers. Desktop/mobile browser review covered the reset screen with no form submission and no390px horizontal overflow. Ignored evidence: `.impeccable/review/recovery-feedback/`.
+
 ## Shopping workflow migration (17 October 2026)
 
 Existing project setup now also requires the four shopping-workflow migrations through `20261017152058`. These are applied to BuyAm. Supabase-backed carts/versions, kg shipping settings, unpaid orders, inbox reads and staff activity replace the earlier single-item-only live path. See [workflow schema, permissions and verification](SUPABASE_WORKFLOW.md). Do not use simulated checkout on real records or mark a live order paid manually.

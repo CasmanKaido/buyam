@@ -5,6 +5,7 @@ import { isDemo } from '../../lib/demo-config';
 import { authClient } from '../../lib/supabase/server';
 import { currentUser } from '../../lib/auth';
 import { safeNext } from '../../lib/auth-policy';
+import { recoveryFailure } from '../../lib/auth-feedback';
 
 export type AuthState = { error?: string; message?: string };
 function appOrigin() {
@@ -28,8 +29,8 @@ export async function authenticate(_previous: AuthState, form: FormData): Promis
     }
     if (mode === 'reset') {
       const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo: `${appOrigin()}/auth/callback?next=/account/password` });
-      if (error) return { error: 'Unable to send a recovery email. Please try again later.' };
-      return { message: 'If an account exists for this address, a password reset link is on its way.' };
+      if (error) return { error: recoveryFailure(error) };
+      return { message: 'If an account exists for this address, a password reset link is on its way. Open only the newest email in this same browser.' };
     }
     if (mode === 'resend') {
       const { error } = await client.auth.resend({ type: 'signup', email, options: { emailRedirectTo: `${appOrigin()}/auth/callback` } });

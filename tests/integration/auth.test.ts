@@ -243,6 +243,14 @@ test('API authentication, ownership, staff authorization and capability regressi
     assert.equal(calls.at(-1)!.url.searchParams.get('customer_id'), `eq.${ids.customer}`);
     assert.equal((await api('/auth/confirm?type=recovery&token_hash=expired')).status, 307);
     assert.equal((await api('/auth/callback?next=https://evil.example')).headers.get('location'), `${origin}/login?error=link`);
+    const mismatchedRecovery=await api('/auth/callback?code=fixture-code-without-browser-verifier&next=/account/password');
+    assert.equal(mismatchedRecovery.headers.get('location'),`${origin}/login?error=browser`);
+    assert.match(mismatchedRecovery.headers.get('cache-control')??'',/(?:^|,\s*)no-store(?:,|$)/);
+    assert.equal(mismatchedRecovery.headers.get('referrer-policy'),'no-referrer');
+    const recoveryPage=await api('/login?error=browser');
+    const recoveryHTML=await recoveryPage.text();
+    assert.match(recoveryHTML,/We couldn’t match that link/);
+    assert.doesNotMatch(recoveryHTML,/fixture-code-without-browser-verifier/);
   } finally {
     app.kill('SIGTERM'); await once(app, 'exit');
     await new Promise<void>(resolve => provider.close(() => resolve()));

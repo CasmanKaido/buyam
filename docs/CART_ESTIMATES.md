@@ -6,7 +6,9 @@ Implemented 18 October 2026. These are non-binding delivered estimates; staff qu
 
 Open Admin → Rates & timing → Manage estimate pricing. Enter NGN per USD, its expiry, US delivery/customs/Nigerian delivery allowances per cart in USD, service fee method/value, and a 1–15 minute estimate lifetime. Percentage service fees apply only to the product subtotal. Explicitly enable and save the rules. Zero means an intentional zero allowance; blank values are not silently replaced. Shipping still uses the separately configured per-kg rules. Staff can read pricing; only an owner can save. Version conflicts require reloading rather than overwriting another owner's update.
 
-Actual pricing rules remain unconfigured. The browser and database checks used disposable synthetic amounts, then removed them. Enter real business allowances before enabling this feature. Allowances are not guaranteed customs or carrier assessments.
+The initial browser/database checks used disposable synthetic rules. On23October2026 the user authorized choosing starting figures using the current USD/NGN rate. Owner-attributed pricing version1 is now enabled on staging: automatic reference with zero markup, US deliveryUSD5/cart, customsUSD10/cart, Nigerian deliveryUSD5/cart, service5% of product subtotal, and10-minute estimate lifetime. Existing actual-weight shipping remainsUSD0.50/kg with0.5kg per-unit rounding. These are provisional estimate allowances, not verified carrier/customs costs or launch-approved business terms. Staff confirms the final quotation. Valid price receipts and exact verified package profiles are still required; enabling rules does not guarantee an estimate for every import.
+
+The save and private history were independently read back. A calculation-only example with aUSD100 item and1kg package producedUSD125.50 before conversion, orNGN167,469.71 at the observed1334.42 reference. The example created no record; the changing automatic reference must not be replaced with this historical rate. The user's earlier request to wait for fees is superseded by the later explicit instruction to choose starting figures.
 
 ## Customer flow
 
