@@ -39,7 +39,7 @@ test('cancelled pending refunds stay active until recorded and terminal orders n
 test('live unpaid orders never ask the customer to simulate checkout',()=>{
  const saved=order();
  const step=orderStep(saved,undefined,now,false);
- assert.equal(step.needsAction,false);assert.equal(step.href,'/orders/order');assert.match(step.description,/not connected/);
+ assert.equal(step.needsAction,false);assert.equal(step.href,'/orders/order');assert.match(step.description,/No live payment is due/);
  assert.deepEqual(accountActions([{...quote,status:'accepted',order_id:saved.id}], [saved],now,false),[]);
  assert.equal(orderStep(saved,undefined,now,true).needsAction,true);
 });

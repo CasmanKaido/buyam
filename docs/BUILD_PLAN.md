@@ -524,3 +524,10 @@ The user selected Vercel. Staging remains Paystack TEST only, with email and bac
 
 - [x] User approved server-only Firecrawl setup,10 provider attempts/day and staging redeployment. New deployment reached Ready; two normal browser lookups populated Amazon/eBay product previews and survived cart refresh. Amazon price was retained; eBay price and all measurements remained unknown on these reads. Disposable cart/account cleanup completed. See [activation evidence and limits](PRODUCT_IMPORT.md).
 - [ ] Broader listing/variant/price/weight coverage, automatic business FX/markup configuration and dashboard clarity remain separate work. Extraction activation does not enable jobs, email, live payments or scheduled recovery.
+
+## Workspace navigation and wording —23October2026
+
+- [x] Customer-account layouts resolve the verified user's database role and show **Admin workspace** only to staff/owners. Owners open `/admin/overview`; staff open `/admin`. The desktop topbar and mobile brand row use existing styles. Operations pages offer **My shopping** back to `/account`. Lookup failure hides the shortcut; existing server authorization remains authoritative.
+- [x] Unpaid account summaries direct users to the order's payment status/available checkout options without falsely saying checkout is disconnected; no live payment is due. Live owner shipping rates say **Saved shipping rules**; local demo rates remain labelled illustrative.
+- [x] Production build, TypeScript and148 units passed. With explicit browser-test approval, disposable owner/staff/customer sign-ins verified both destinations, reciprocal navigation, customer shortcut absence and direct staff-access denial. Desktop/mobile inspection confirmed the owner switch and saved shipping label;390px account had no horizontal overflow. No orders, payments or pricing mutations were performed. Temporary accounts/roles were removed; captures remain ignored local evidence under `.impeccable/review/workspace-clarity/`.
+- [ ] User chose to wait for actual fee amounts. Business estimate pricing remains unset; automatic rate-feed readiness does not enable cart estimates by itself.

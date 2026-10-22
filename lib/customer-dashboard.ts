@@ -22,7 +22,7 @@ export function orderStep(order:DemoOrder,quote?:AccountQuote,now=Date.now(),dem
  if(order.fulfillment_hold||order.issue)return {label:'Read the latest update',description:order.issue||'The team is reviewing an item or cost issue. Fulfilment is paused.',href,needsAction:false};
  if(order.stage==='awaiting_acceptance'&&quote)return quoteStep(quote,now);
  if(order.stage==='awaiting_acceptance')return {label:'Review revised quotation',description:'Your price changed. Review and accept the current quotation before continuing.',href:`/quote/${order.quote_id}`,needsAction:true};
- if(order.stage==='awaiting_payment'&&!demo)return {label:'View accepted order',description:'Your accepted order is saved. Payment options are not connected yet; no payment is due.',href,needsAction:false};
+ if(order.stage==='awaiting_payment'&&!demo)return {label:'View accepted order',description:'Your accepted order is saved. Open it for payment status and available checkout options. No live payment is due.',href,needsAction:false};
  if(order.stage==='awaiting_payment')return {label:'Continue demo checkout',description:'Review your accepted total and address, then try a simulated payment. No real money moves.',href:`${href}#checkout`,needsAction:true};
  return {label:'Track your order',description:`${stageLabel[order.stage]}. Open tracking for shipment details and updates.`,href,needsAction:false};
 }
