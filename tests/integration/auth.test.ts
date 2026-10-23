@@ -11,13 +11,15 @@ import { once } from 'node:events';
 
 // Real Next.js routes + SDK, isolated fake Supabase transport. Never uses project secrets.
 test('API authentication, ownership, staff authorization and capability regression', { timeout: 60000 }, async () => {
-  const ids = { customer: '11111111-1111-4111-8111-111111111111', other: '22222222-2222-4222-8222-222222222222', staff: '33333333-3333-4333-8333-333333333333' };
+  const ids = { customer: '11111111-1111-4111-8111-111111111111', other: '22222222-2222-4222-8222-222222222222', staff: '33333333-3333-4333-8333-333333333333', owner: '44444444-4444-4444-8444-444444444444' };
   const sessionToken = `${Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64url')}.${Buffer.from(JSON.stringify({ sub: ids.customer, exp: Math.floor(Date.now()/1000)+3600 })).toString('base64url')}.test-signature`;
   let quoteId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
   let storedQuote:any={id:quoteId,customer_id:ids.customer,product:'Test shoe',status:'requested',state_version:0,revision:0,revisions:[],conversation:[],order_id:null,access_hash:'not-a-real-hash'};
   const submissions:any[]=[];
   const storedOrders:any[]=[];
   const payments:any[]=[];let initializes=0,verifies=0;
+  const refunds:any[]=[];let refundPosts=0,refundTimeout=true;
+  const refundRun='55555555-5555-4555-8555-555555555555';
   const calls: { url: URL; method: string; body: Record<string, unknown> }[] = [];
   const provider = createServer(async (req, res) => {
     const url = new URL(req.url!, 'http://localhost');
@@ -34,7 +36,27 @@ test('API authentication, ownership, staff authorization and capability regressi
       res.end(JSON.stringify({ access_token: sessionToken, refresh_token: 'test-refresh', expires_in: 3600, token_type: 'bearer', user: { id: ids.customer, email: 'customer@example.com', email_confirmed_at: '2026-10-15T00:00:00Z', app_metadata: {}, user_metadata: {} } })); return;
     }
     calls.push({ url, method: req.method!, body: body ? JSON.parse(body) : {} });
-    if (url.pathname === '/rest/v1/staff_roles') { res.end(JSON.stringify(url.searchParams.get('user_id') === `eq.${ids.staff}` ? [{ role: 'staff' }] : [])); return; }
+    if (url.pathname === '/rest/v1/staff_roles') { res.end(JSON.stringify(url.searchParams.get('user_id') === `eq.${ids.staff}` ? [{ role: 'staff' }] : url.searchParams.get('user_id') === `eq.${ids.owner}` ? [{role:'owner'}] : [])); return; }
+    if(url.pathname==='/rest/v1/paystack_test_refunds'){
+      res.end(JSON.stringify(refunds.filter(row=>(!url.searchParams.get('id')||url.searchParams.get('id')===`eq.${row.id}`)&&(!url.searchParams.get('run_id')||url.searchParams.get('run_id')===`eq.${row.run_id}`)&&(!url.searchParams.get('payment_reference')||url.searchParams.get('payment_reference')===`eq.${row.payment_reference}`)&&(!url.searchParams.get('customer_id')||url.searchParams.get('customer_id')===`eq.${row.customer_id}`))));return;
+    }
+    if(url.pathname==='/rest/v1/rpc/reserve_paystack_test_refund'){
+      const input=JSON.parse(body);assert.equal(input.actor,ids.owner);assert.equal(input.target_run,refundRun);
+      const previous=refunds[0],row=previous??{id:input.new_id,run_id:refundRun,payment_reference:'buyam-99999999-9999-4999-8999-999999999999',customer_id:ids.customer,actor_id:ids.owner,transaction_id:'12345',amount_minor:10000,currency:'NGN',provider_id:null,status:'uncertain',version:0,created_at:new Date().toISOString(),checked_at:null};
+      if(!previous)refunds.push(row);res.end(JSON.stringify({refund:row,created:!previous}));return;
+    }
+    if(url.pathname==='/rest/v1/rpc/finish_paystack_test_refund'){
+      const {target_refund,expected_version,proof}=JSON.parse(body),row=refunds.find(row=>row.id===target_refund);
+      if(row.version===expected_version&&row.status!=='processed')Object.assign(row,{provider_id:proof.id,status:proof.status,version:row.version+1,checked_at:new Date().toISOString()});res.end(JSON.stringify(row));return;
+    }
+    if(url.pathname==='/paystack/refund'&&req.method==='POST'){
+      refundPosts++;assert.equal(JSON.parse(body).amount,10000);
+      // Simulate a provider that accepted the POST but lost its response.
+      if(refundTimeout){res.writeHead(502);res.end('{}');return;}
+    }
+    if(url.pathname==='/paystack/refund'&&req.method==='GET'){
+      const row=refunds[0];res.end(JSON.stringify({status:true,data:[{id:987,transaction:12345,domain:'test',amount:10000,currency:'NGN',status:'processed',merchant_note:`BuyAm TEST refund ${row.id}`}]}));return;
+    }
     if (url.pathname === '/rest/v1/workflow_settings') {res.end(JSON.stringify([{version:0,shipping:null,review:null}]));return;}
     if (url.pathname === '/rest/v1/orders') {res.end(JSON.stringify(storedOrders.filter(row=>!url.searchParams.get('customer_id')||url.searchParams.get('customer_id')===`eq.${row.customer_id}`).map(document=>({document}))));return;}
     if (['/rest/v1/inbox_reads','/rest/v1/staff_activity'].includes(url.pathname)){res.end('[]');return;}
@@ -116,6 +138,21 @@ test('API authentication, ownership, staff authorization and capability regressi
       if (i > 100 || app.exitCode !== null) throw new Error(`Test server did not start: ${log}`);
       await new Promise(resolve => setTimeout(resolve, 100));
     }
+    const refundPath='/api/v1/payments/paystack/refunds',refundStart={method:'POST',body:JSON.stringify({action:'start',run:refundRun})};
+    assert.equal((await api(refundPath,undefined,refundStart)).status,401);
+    for(const role of ['customer','staff'])assert.equal((await api(refundPath,role,refundStart)).status,403);
+    assert.equal((await api(refundPath,'owner',{...refundStart,headers:{Origin:'https://evil.example'}})).status,403);
+    assert.equal(refundPosts,0);
+    assert.equal((await api(refundPath,'owner',refundStart)).status,400);assert.equal(refundPosts,1);
+    const repeated=await Promise.all([api(refundPath,'owner',refundStart),api(refundPath,'owner',refundStart)]);
+    for(const result of repeated){assert.equal(result.status,200);assert.equal((await result.json()).status,'uncertain');}assert.equal(refundPosts,1);
+    const ownRefund=await (await api(`${refundPath}?run=${refundRun}`,'customer')).json();assert.equal(ownRefund.length,1);assert.equal(ownRefund[0].actor_id,undefined);assert.equal(ownRefund[0].transaction_id,undefined);
+    assert.deepEqual(await(await api(`${refundPath}?run=${refundRun}`,'other')).json(),[]);
+    assert.equal((await api(`${refundPath}?run=${refundRun}&scope=owner`,'staff')).status,403);
+    const refundCheck=await api(refundPath,'owner',{method:'POST',body:JSON.stringify({action:'check',id:refunds[0].id})});assert.equal(refundCheck.status,200);assert.equal((await refundCheck.json()).status,'processed');assert.equal(refundPosts,1);
+    const refundEvent=JSON.stringify({event:'refund.pending',data:{transaction_reference:refunds[0].payment_reference,domain:'test'}});
+    const refundSignature=createHmac('sha512','sk_test_fixture_only').update(refundEvent).digest('hex');
+    assert.equal((await api('/api/v1/payments/paystack/webhook',undefined,{method:'POST',headers:{'x-paystack-signature':refundSignature},body:refundEvent})).status,200);assert.equal(refunds[0].status,'processed');assert.equal(refundPosts,1);
     assert.equal((await api('/api/v1/demo/quotes', undefined, {method:'POST',body:'{}'})).status, 404);
     assert.equal((await api('/api/v1/demo/orders')).status, 404);
     assert.equal((await api('/api/v1/demo/orders', undefined, {method:'POST',body:'{}'})).status, 404);

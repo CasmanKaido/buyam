@@ -60,3 +60,7 @@ Default-width browser captures: `.impeccable/review/paystack-test-verified-deskt
 ## Signed-in hosted cart acceptance —20October2026
 
 The dedicated Vercel staging site passed `npm run test:staging -- sdrdbhqndbhzzjglyevt --checkout-review`. A cart submitted through the hosted API was clarified, measured, approved, accepted, revised and reaccepted before the browser signed in and opened its saved order. The normal checkout button initialized the actual Paystack TEST page for the saved NGN63,017.50/revision2. Built-in TEST Success returned to **Paystack test verified**; the saved order showed **Paystack test completed** and the matching receipt. Independent script assertions confirmed one receipt, identical repeated verification, other-customer denial and unchanged real fulfilment/purchase blocks. No real funds moved. This adds signed-in browser return coverage to the earlier independently verified incoming webhook; provider-dashboard event replay and live mode remain separate.
+
+## Full TEST refund preparation —23October2026
+
+Owner initiation, saved status, duplicate-dispatch prevention and authoritative refund-event reconciliation are implemented separately from the simulated test-journey refund. Automated/SQL/local-browser checks passed; actual Paystack refund execution and customer-facing provider-status UI still need acceptance. See [TEST_REFUNDS.md](TEST_REFUNDS.md). Live mode remains disabled.

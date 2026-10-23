@@ -170,3 +170,4 @@ footer { display: flex; justify-content: space-between; align-items: baseline; g
 .simple-shop h1[tabindex="-1"]:focus { outline: none; }
 .quiet-details { margin-top: 16px; padding-top: 8px; }
 .request-reference { margin-bottom: 8px; }
+.test-refund-controls{margin-top:20px;padding-top:16px;border-top:1px solid var(--line);max-width:65ch}.test-refund-controls p{max-width:65ch}.test-refund-controls button{min-height:44px;max-width:100%;white-space:normal}.test-refund-controls small{display:block}
